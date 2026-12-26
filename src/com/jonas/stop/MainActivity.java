@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 106; // 1.6
+                int versaoAtual = 107; // 1.7
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -289,6 +289,8 @@ public class MainActivity extends Activity {
         if ("/ready".equals(caminho)) return sala.pronto(dados);
         if ("/reset".equals(caminho)) return sala.reiniciar();
         if ("/traco".equals(caminho)) return sala.traco(dados);
+        if ("/boneco".equals(caminho)) return sala.boneco(dados);
+        if ("/tiro".equals(caminho)) return sala.tiro(dados);
         return new JSONObject().put("ok", false);
     }
 
@@ -334,6 +336,10 @@ public class MainActivity extends Activity {
         int pontoX = 6, pontoY = 6, vezIdx = 0; boolean passarVezPonto = false;
         Map<String,String> linhasH = new HashMap<>(), linhasV = new HashMap<>();
         Map<String,String> donosQuadrado = new HashMap<>();
+        int qtdBonecos = 6;
+        Map<String, List<double[]>> bonecos = new HashMap<>();
+        Map<String, List<Boolean>> bonecosVivos = new HashMap<>();
+        List<JSONObject> tiros = new ArrayList<>();
         List<String> categorias = Arrays.asList("Nome","Cidade","Animal","Fruta","Cor","Objeto","Profissão");
         LinkedHashMap<String, Jogador> jogadores = new LinkedHashMap<>();
         int tempo = 60, rodadas = 5, rodada = 0, pu = 10, pr = 5;
@@ -360,6 +366,16 @@ public class MainActivity extends Activity {
 
         synchronized JSONObject iniciar(JSONObject d) throws Exception {
             jogoAtual = d.optString("jogo", "stop");
+            if (jogoAtual.equals("dobra")) {
+                qtdBonecos = Math.max(3, Math.min(10, d.optInt("qtdBonecos", 6)));
+                bonecos.clear(); bonecosVivos.clear(); tiros.clear(); vezIdx = 0;
+                String[] paleta2 = {"#a855f7","#22c55e","#f59e0b","#38bdf8","#f87171","#facc15","#34d399","#fb7185"};
+                List<String> cores2 = new ArrayList<>(Arrays.asList(paleta2)); Collections.shuffle(cores2);
+                int ci2 = 0;
+                for (Jogador j : jogadores.values()) { j.pontos = 0; j.cor = cores2.get(ci2++ % cores2.size()); bonecos.put(j.id, new ArrayList<>()); bonecosVivos.put(j.id, new ArrayList<>()); }
+                fase = "dobraPos";
+                return ok();
+            }
             if (jogoAtual.equals("ponto")) {
                 pontoX = Math.max(4, Math.min(9, d.optInt("pontoX", 6)));
                 pontoY = Math.max(4, Math.min(20, d.optInt("pontoY", 6)));
@@ -414,6 +430,60 @@ public class MainActivity extends Activity {
             }
             if (donosQuadrado.size() >= (pontoX - 1) * (pontoY - 1)) fase = "pontoFim";
             else if (fechou == 0 || passarVezPonto) vezIdx = (vezIdx + 1) % ordem.size();
+            return ok();
+        }
+
+        boolean vivo(String id) {
+            List<Boolean> v = bonecosVivos.get(id);
+            if (v == null) return false;
+            for (boolean b : v) if (b) return true;
+            return false;
+        }
+
+        synchronized JSONObject boneco(JSONObject d) throws Exception {
+            if (!fase.equals("dobraPos")) return ok();
+            String id = d.optString("id");
+            List<double[]> lista = bonecos.get(id);
+            if (lista == null || lista.size() >= qtdBonecos) return ok();
+            double x = Math.max(15, Math.min(185, d.optDouble("x", 100)));
+            double y = Math.max(30, Math.min(570, d.optDouble("y", 300)));
+            lista.add(new double[]{x, y});
+            bonecosVivos.get(id).add(true);
+            boolean todos = true;
+            for (Jogador j : jogadores.values()) {
+                List<double[]> l = bonecos.get(j.id);
+                if (l == null || l.size() < qtdBonecos) todos = false;
+            }
+            if (todos && jogadores.size() >= 2) { fase = "dobra"; vezIdx = 0; }
+            return ok();
+        }
+
+        synchronized JSONObject tiro(JSONObject d) throws Exception {
+            if (!fase.equals("dobra")) return ok();
+            List<Jogador> ordem = new ArrayList<>(jogadores.values());
+            Jogador atual = ordem.get(vezIdx % ordem.size());
+            if (!atual.id.equals(d.optString("id")) || !vivo(atual.id)) return ok();
+            String alvoId = d.optString("alvo");
+            Jogador alvo = jogadores.get(alvoId);
+            if (alvo == null || alvo.id.equals(atual.id) || !vivo(alvo.id)) return ok();
+            double x = Math.max(0, Math.min(200, d.optDouble("x", 100)));
+            double y = Math.max(0, Math.min(600, d.optDouble("y", 300)));
+            double mx = 200 - x;
+            boolean acerto = false;
+            List<double[]> lista = bonecos.get(alvo.id);
+            List<Boolean> vivos = bonecosVivos.get(alvo.id);
+            for (int i = 0; i < lista.size(); i++) {
+                if (!vivos.get(i)) continue;
+                double dx = lista.get(i)[0] - mx, dy = lista.get(i)[1] - y;
+                if (dx * dx + dy * dy <= 30 * 30) { vivos.set(i, false); acerto = true; atual.pontos++; break; }
+            }
+            JSONObject t = new JSONObject();
+            t.put("de", atual.id); t.put("alvo", alvo.id); t.put("x", mx); t.put("y", y); t.put("acerto", acerto);
+            tiros.add(t);
+            int vivosCount = 0;
+            for (Jogador j : ordem) if (vivo(j.id)) vivosCount++;
+            if (vivosCount <= 1) { fase = "dobraFim"; return ok(); }
+            do { vezIdx = (vezIdx + 1) % ordem.size(); } while (!vivo(ordem.get(vezIdx).id));
             return ok();
         }
 
@@ -582,6 +652,26 @@ public class MainActivity extends Activity {
             List<Jogador> ordem = new ArrayList<>(jogadores.values());
             pt.put("vez", ordem.isEmpty() ? "" : ordem.get(vezIdx % ordem.size()).id);
             e.put("ponto", pt);
+            JSONObject db = new JSONObject();
+            db.put("qtd", qtdBonecos);
+            JSONObject bons = new JSONObject();
+            for (Jogador j : jogadores.values()) {
+                JSONArray arr = new JSONArray();
+                List<double[]> lista = bonecos.get(j.id);
+                List<Boolean> vivos = bonecosVivos.get(j.id);
+                if (lista != null) for (int i = 0; i < lista.size(); i++) {
+                    JSONObject b = new JSONObject();
+                    b.put("x", lista.get(i)[0]); b.put("y", lista.get(i)[1]);
+                    b.put("vivo", vivos != null && i < vivos.size() && vivos.get(i));
+                    arr.put(b);
+                }
+                bons.put(j.id, arr);
+            }
+            db.put("bonecos", bons);
+            db.put("tiros", new JSONArray(tiros));
+            List<Jogador> ordem2 = new ArrayList<>(jogadores.values());
+            db.put("vez", ordem2.isEmpty() ? "" : ordem2.get(vezIdx % ordem2.size()).id);
+            e.put("dobra", db);
             return e;
         }
 
