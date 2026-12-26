@@ -1,0 +1,530 @@
+package com.jonas.stop;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothServerSocket;
+import android.bluetooth.BluetoothSocket;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.*;
+
+public class MainActivity extends Activity {
+    private static final UUID UUID_JOGO = UUID.fromString("7d3a2f10-8b6c-4d2a-9e51-1a2b3c4d5e6f");
+    private final Sala sala = new Sala();
+    private TextView status;
+    private WebView web;
+    private BluetoothAdapter bluetooth;
+    private volatile boolean souHost = true;
+    private volatile boolean rodando = true;
+    private final List<PrintWriter> clientes = Collections.synchronizedList(new ArrayList<PrintWriter>());
+    private BluetoothSocket socketCliente;
+    private PrintWriter saidaCliente;
+    private volatile String ultimoEstado = "{\"fase\":\"aguardando\",\"letra\":\"?\",\"rodada\":0,\"rodadas\":5,\"tempoRestante\":0,\"motivo\":\"\",\"categorias\":[],\"jogadores\":[]}";
+    private volatile String ultimoId = "";
+    private final List<BluetoothDevice> encontrados = new ArrayList<>();
+    private BroadcastReceiver receptor;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        bluetooth = BluetoothAdapter.getDefaultAdapter();
+        pedirPermissoes();
+        LinearLayout raiz = new LinearLayout(this);
+        raiz.setOrientation(LinearLayout.VERTICAL);
+        status = new TextView(this);
+        status.setText("Stop Adedonha Bluetooth: crie a sala neste celular ou entre na sala de outro. Sem Wi-Fi e sem internet.");
+        status.setPadding(24, 16, 24, 8); status.setTextSize(16);
+        raiz.addView(status);
+        LinearLayout botoes = new LinearLayout(this);
+        Button criar = new Button(this); criar.setText("Criar sala Bluetooth");
+        Button entrar = new Button(this); entrar.setText("Entrar em sala Bluetooth");
+        botoes.addView(criar, new LinearLayout.LayoutParams(0, -2, 1));
+        botoes.addView(entrar, new LinearLayout.LayoutParams(0, -2, 1));
+        raiz.addView(botoes);
+        web = new WebView(this);
+        WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        web.addJavascriptInterface(new Ponte(), "AndroidBridge");
+        raiz.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(raiz);
+        criar.setOnClickListener(new android.view.View.OnClickListener(){ public void onClick(android.view.View v){ criarSala(); } });
+        entrar.setOnClickListener(new android.view.View.OnClickListener(){ public void onClick(android.view.View v){ procurarSalas(); } });
+        web.loadUrl("file:///android_asset/game.html?host=1");
+        verificarAtualizacao();
+    }
+
+    private void verificarAtualizacao() {
+        new Thread(new Runnable(){ public void run(){
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/kabral-jonas-013/BT_Gamer/releases/latest").openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setConnectTimeout(6000); c.setReadTimeout(6000);
+                if (c.getResponseCode() != 200) return;
+                BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder(); String linha;
+                while ((linha = in.readLine()) != null) sb.append(linha);
+                JSONObject rel = new JSONObject(sb.toString());
+                String tag = rel.optString("tag_name", "").replace("v", "").trim();
+                String[] partes = tag.split("\\.");
+                int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
+                int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
+                int versaoNova = maior * 100 + menor;
+                int versaoAtual = 100; // 1.0
+                if (versaoNova <= versaoAtual) return;
+                JSONArray assets = rel.optJSONArray("assets");
+                String urlApk = "";
+                if (assets != null) for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.optString("name", "").endsWith(".apk")) urlApk = a.optString("browser_download_url", "");
+                }
+                if (urlApk.isEmpty()) return;
+                final String url = urlApk; final String versao = tag;
+                runOnUiThread(new Runnable(){ public void run(){
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Nova versão disponível")
+                        .setMessage("Saiu a versão " + versao + " do Stop Adedonha. Quer baixar e atualizar agora?")
+                        .setPositiveButton("Atualizar", new DialogInterface.OnClickListener(){
+                            public void onClick(DialogInterface d, int w){
+                                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                            }
+                        })
+                        .setNegativeButton("Agora não", null)
+                        .show();
+                }});
+            } catch (Exception ignored) {}
+        } }).start();
+    }
+
+    @Override protected void onDestroy() {
+        rodando = false;
+        try { if (receptor != null) unregisterReceiver(receptor); } catch (Exception ignored) {}
+        try { if (socketCliente != null) socketCliente.close(); } catch (Exception ignored) {}
+        super.onDestroy();
+    }
+
+    private void pedirPermissoes() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.ACCESS_FINE_LOCATION}, 10);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 10);
+        }
+    }
+
+    private boolean bluetoothPronto() {
+        if (bluetooth == null) { mostrarStatus("Este aparelho não tem Bluetooth."); return false; }
+        if (!bluetooth.isEnabled()) {
+            startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+            mostrarStatus("Ative o Bluetooth e toque de novo.");
+            return false;
+        }
+        return true;
+    }
+
+    private void mostrarStatus(final String texto) {
+        runOnUiThread(new Runnable(){ public void run(){ status.setText(texto); } });
+    }
+
+    private void criarSala() {
+        if (!bluetoothPronto()) return;
+        souHost = true;
+        web.loadUrl("file:///android_asset/game.html?host=1");
+        Intent visivel = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
+        visivel.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300);
+        startActivity(visivel);
+        mostrarStatus("Sala Bluetooth aberta neste celular. Os outros tocam em Entrar em sala Bluetooth e escolhem este aparelho.");
+        new Thread(new Runnable(){ public void run(){ servidorBluetooth(); } }).start();
+        new Thread(new Runnable(){ public void run(){ transmitirEstados(); } }).start();
+    }
+
+    private void servidorBluetooth() {
+        try {
+            BluetoothServerSocket server = bluetooth.listenUsingRfcommWithServiceRecord("StopAdedonha", UUID_JOGO);
+            while (rodando && souHost) {
+                BluetoothSocket socket = server.accept();
+                if (clientes.size() >= 7) { socket.close(); continue; }
+                new Thread(new Runnable(){ public void run(){ atenderCliente(socket); } }).start();
+            }
+        } catch (Exception e) {
+            mostrarStatus("Não consegui abrir a sala Bluetooth: " + e.getMessage());
+        }
+    }
+
+    private void atenderCliente(BluetoothSocket socket) {
+        PrintWriter saida = null;
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+            saida = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+            clientes.add(saida);
+            enviarEstado(saida);
+            String linha;
+            while (rodando && (linha = in.readLine()) != null) {
+                JSONObject msg = new JSONObject(linha);
+                String caminho = msg.optString("caminho");
+                JSONObject dados = msg.optJSONObject("dados");
+                if (dados == null) dados = new JSONObject();
+                JSONObject resposta = aplicar(caminho, dados);
+                JSONObject pacote = new JSONObject();
+                pacote.put("tipo", "resposta"); pacote.put("dados", resposta);
+                saida.println(pacote.toString());
+                transmitirAgora();
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (saida != null) clientes.remove(saida);
+            try { socket.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void transmitirEstados() {
+        while (rodando && souHost) {
+            transmitirAgora();
+            try { Thread.sleep(700); } catch (Exception ignored) {}
+        }
+    }
+
+    private void transmitirAgora() {
+        synchronized (clientes) {
+            for (PrintWriter saida : new ArrayList<PrintWriter>(clientes)) enviarEstado(saida);
+        }
+    }
+
+    private void enviarEstado(PrintWriter saida) {
+        try {
+            JSONObject pacote = new JSONObject();
+            pacote.put("tipo", "estado"); pacote.put("dados", sala.estado());
+            saida.println(pacote.toString());
+        } catch (Exception ignored) {}
+    }
+
+    private void procurarSalas() {
+        if (!bluetoothPronto()) return;
+        souHost = false;
+        web.loadUrl("file:///android_asset/game.html?host=0");
+        encontrados.clear();
+        try {
+            Set<BluetoothDevice> pareados = bluetooth.getBondedDevices();
+            if (pareados != null) encontrados.addAll(pareados);
+        } catch (Exception ignored) {}
+        mostrarStatus("Procurando salas Bluetooth por perto…");
+        if (receptor == null) {
+            receptor = new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent intent) {
+                    if (BluetoothDevice.ACTION_FOUND.equals(intent.getAction())) {
+                        BluetoothDevice d = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                        if (d != null && !encontrados.contains(d)) encontrados.add(d);
+                    }
+                }
+            };
+            registerReceiver(receptor, new IntentFilter(BluetoothDevice.ACTION_FOUND));
+        }
+        try { if (bluetooth.isDiscovering()) bluetooth.cancelDiscovery(); bluetooth.startDiscovery(); } catch (Exception ignored) {}
+        web.postDelayed(new Runnable(){ public void run(){ mostrarAparelhos(); } }, 5000);
+    }
+
+    private void mostrarAparelhos() {
+        if (encontrados.isEmpty()) { mostrarStatus("Nenhum celular encontrado. Confira se a sala foi criada e o Bluetooth está visível."); return; }
+        final CharSequence[] nomes = new CharSequence[encontrados.size()];
+        for (int i = 0; i < encontrados.size(); i++) {
+            BluetoothDevice d = encontrados.get(i);
+            String nome = "Celular";
+            try { nome = d.getName() == null ? "Celular" : d.getName(); } catch (Exception ignored) {}
+            nomes[i] = nome + "\n" + d.getAddress();
+        }
+        new AlertDialog.Builder(this).setTitle("Escolha o celular anfitrião").setItems(nomes, new DialogInterface.OnClickListener(){
+            public void onClick(DialogInterface dialog, int which){ conectar(encontrados.get(which)); }
+        }).show();
+    }
+
+    private void conectar(final BluetoothDevice aparelho) {
+        mostrarStatus("Conectando ao anfitrião…");
+        new Thread(new Runnable(){ public void run(){
+            try {
+                try { bluetooth.cancelDiscovery(); } catch (Exception ignored) {}
+                socketCliente = aparelho.createRfcommSocketToServiceRecord(UUID_JOGO);
+                socketCliente.connect();
+                saidaCliente = new PrintWriter(new OutputStreamWriter(socketCliente.getOutputStream(), StandardCharsets.UTF_8), true);
+                mostrarStatus("Conectado. Entre com seu nome e aguarde o anfitrião iniciar.");
+                BufferedReader in = new BufferedReader(new InputStreamReader(socketCliente.getInputStream(), StandardCharsets.UTF_8));
+                String linha;
+                while (rodando && (linha = in.readLine()) != null) {
+                    JSONObject pacote = new JSONObject(linha);
+                    JSONObject dados = pacote.optJSONObject("dados");
+                    if (dados == null) continue;
+                    if ("estado".equals(pacote.optString("tipo"))) ultimoEstado = dados.toString();
+                    if ("resposta".equals(pacote.optString("tipo")) && dados.has("id")) ultimoId = dados.optString("id");
+                }
+            } catch (Exception e) {
+                mostrarStatus("Não consegui conectar. Confira se a sala está aberta no outro celular e tente de novo.");
+            }
+        } }).start();
+    }
+
+    private JSONObject aplicar(String caminho, JSONObject dados) throws Exception {
+        if ("/state".equals(caminho)) return sala.estado();
+        if ("/join".equals(caminho)) return sala.entrar(dados);
+        if ("/start".equals(caminho)) return sala.iniciar(dados);
+        if ("/answer".equals(caminho)) return sala.responder(dados);
+        if ("/stop".equals(caminho)) return sala.parar(dados);
+        if ("/next".equals(caminho)) return sala.proxima();
+        if ("/judge".equals(caminho)) return sala.julgar(dados);
+        if ("/confirm".equals(caminho)) return sala.confirmar(dados);
+        if ("/ready".equals(caminho)) return sala.pronto(dados);
+        if ("/reset".equals(caminho)) return sala.reiniciar();
+        return new JSONObject().put("ok", false);
+    }
+
+    public class Ponte {
+        @JavascriptInterface public void pesquisar(String consulta) {
+            try {
+                String url = "https://www.google.com/search?q=" + java.net.URLEncoder.encode(consulta, "UTF-8");
+                Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                startActivity(intent);
+            } catch (Exception ignored) {}
+        }
+        @JavascriptInterface public String acao(String caminho, String dadosTexto) {
+            try {
+                JSONObject dados = dadosTexto == null || dadosTexto.isEmpty() ? new JSONObject() : new JSONObject(dadosTexto);
+                if (souHost) {
+                    JSONObject resposta = aplicar(caminho, dados);
+                    transmitirAgora();
+                    return resposta.toString();
+                }
+                if ("/state".equals(caminho)) return ultimoEstado;
+                if (saidaCliente == null) return "{\"ok\":false,\"erro\":\"sem conexao\"}";
+                JSONObject msg = new JSONObject();
+                msg.put("caminho", caminho); msg.put("dados", dados);
+                saidaCliente.println(msg.toString());
+                if ("/join".equals(caminho)) {
+                    for (int i = 0; i < 20 && ultimoId.isEmpty(); i++) Thread.sleep(100);
+                    return new JSONObject().put("ok", !ultimoId.isEmpty()).put("id", ultimoId).toString();
+                }
+                return "{\"ok\":true}";
+            } catch (Exception e) {
+                return "{\"ok\":false}";
+            }
+        }
+    }
+
+    static class Jogador {
+        String id, nome; int pontos; List<String> respostas = new ArrayList<>(); List<Integer> pontosRodada = new ArrayList<>();
+        Jogador(String id, String nome) { this.id = id; this.nome = nome; }
+    }
+
+    static class Sala {
+        String fase = "aguardando", letra = "?", motivo = "", stopPor = "";
+        List<String> categorias = Arrays.asList("Nome","Cidade","Animal","Fruta","Cor","Objeto","Profissão");
+        LinkedHashMap<String, Jogador> jogadores = new LinkedHashMap<>();
+        int tempo = 60, rodadas = 5, rodada = 0, pu = 10, pr = 5;
+        long fimRodada = 0, stopAte = 0;
+        int categoriaAtual = 0;
+        Map<String, Map<String, Boolean>> julgamentos = new HashMap<>();
+        Set<String> confirmados = new HashSet<>();
+        Set<String> prontos = new HashSet<>();
+        List<String> letrasUsadas = new ArrayList<>();
+        final String[] letras = {"A","B","C","D","E","F","G","H","I","J","L","M","N","O","P","R","S","T","V"};
+
+        synchronized JSONObject entrar(JSONObject d) throws Exception {
+            String id = d.optString("id", "");
+            if (id.isEmpty() || !jogadores.containsKey(id)) {
+                if (jogadores.size() >= 8 && !jogadores.containsKey(id)) return new JSONObject().put("ok", false).put("erro", "Sala cheia");
+                id = UUID.randomUUID().toString();
+            }
+            String nome = d.optString("nome", "Jogador").trim();
+            if (nome.isEmpty()) nome = "Jogador";
+            Jogador j = jogadores.get(id);
+            if (j == null) jogadores.put(id, new Jogador(id, nome)); else j.nome = nome;
+            return new JSONObject().put("ok", true).put("id", id);
+        }
+
+        synchronized JSONObject iniciar(JSONObject d) throws Exception {
+            JSONArray cats = d.optJSONArray("categorias");
+            if (cats != null && cats.length() > 0) {
+                categorias = new ArrayList<>();
+                for (int i = 0; i < cats.length(); i++) { String c = cats.optString(i).trim(); if (!c.isEmpty()) categorias.add(c); }
+            }
+            tempo = Math.max(15, Math.min(300, d.optInt("tempo", 60)));
+            rodadas = Math.max(1, Math.min(letras.length, d.optInt("rodadas", 5)));
+            pu = d.optInt("pu", 10); pr = d.optInt("pr", 5);
+            rodada = 0; letrasUsadas.clear();
+            for (Jogador j : jogadores.values()) j.pontos = 0;
+            novaRodada();
+            return ok();
+        }
+
+        synchronized JSONObject responder(JSONObject d) throws Exception {
+            Jogador j = jogadores.get(d.optString("id"));
+            if (j != null && fase.equals("jogando")) {
+                JSONArray r = d.optJSONArray("respostas"); j.respostas = new ArrayList<>();
+                if (r != null) for (int i = 0; i < r.length(); i++) j.respostas.add(r.optString(i));
+            }
+            return ok();
+        }
+
+        synchronized JSONObject parar(JSONObject d) throws Exception {
+            Jogador j = jogadores.get(d.optString("id"));
+            if (fase.equals("jogando")) encerrar(j == null ? "Alguém" : j.nome);
+            return ok();
+        }
+
+        synchronized JSONObject proxima() throws Exception {
+            if (rodada < rodadas) novaRodada();
+            return ok();
+        }
+
+        synchronized JSONObject reiniciar() throws Exception {
+            fase = "aguardando"; rodada = 0; motivo = ""; stopPor = ""; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear(); letrasUsadas.clear();
+            for (Jogador j : jogadores.values()) { j.pontos = 0; j.respostas.clear(); j.pontosRodada.clear(); }
+            return ok();
+        }
+
+        void novaRodada() {
+            rodada++;
+            List<String> livres = new ArrayList<>();
+            for (String l : letras) if (!letrasUsadas.contains(l)) livres.add(l);
+            if (livres.isEmpty()) { fase = "ranking"; return; }
+            letra = livres.get(new Random().nextInt(livres.size()));
+            letrasUsadas.add(letra);
+            fase = "jogando"; motivo = ""; stopPor = ""; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear();
+            fimRodada = System.currentTimeMillis() + tempo * 1000L;
+            for (Jogador j : jogadores.values()) { j.respostas = new ArrayList<>(); j.pontosRodada = new ArrayList<>(); }
+        }
+
+        void encerrar(String quem) {
+            if (!fase.equals("jogando")) return;
+            fase = "stop"; stopPor = quem; motivo = quem.equals("timer") ? "O tempo acabou." : quem + " apertou STOP!";
+            stopAte = System.currentTimeMillis() + 3000;
+            categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear();
+            for (Jogador j : jogadores.values()) {
+                j.pontosRodada = new ArrayList<>();
+                for (int i = 0; i < categorias.size(); i++) j.pontosRodada.add(0);
+            }
+        }
+
+        synchronized JSONObject julgar(JSONObject d) throws Exception {
+            if (!fase.equals("julgamento")) return ok();
+            String votante = d.optString("id"), alvo = d.optString("alvo");
+            if (!jogadores.containsKey(votante) || !jogadores.containsKey(alvo)) return ok();
+            Map<String, Boolean> votos = julgamentos.get(votante);
+            if (votos == null) { votos = new HashMap<>(); julgamentos.put(votante, votos); }
+            votos.put(alvo, d.optBoolean("atribuir", true));
+            return ok();
+        }
+
+        boolean julgouTudo(String votante) {
+            Map<String, Boolean> votos = julgamentos.get(votante);
+            if (votos == null) return false;
+            for (String alvo : jogadores.keySet()) if (!votos.containsKey(alvo)) return false;
+            return true;
+        }
+
+        int quantosJulgaram() {
+            int n = 0;
+            for (String votante : jogadores.keySet()) if (julgouTudo(votante)) n++;
+            return n;
+        }
+
+        synchronized JSONObject confirmar(JSONObject d) throws Exception {
+            if (!fase.equals("julgamento")) return ok();
+            String id = d.optString("id");
+            if (!jogadores.containsKey(id) || !julgouTudo(id)) return ok();
+            confirmados.add(id);
+            if (confirmados.size() >= jogadores.size()) aplicarCategoriaEAvancar();
+            return ok();
+        }
+
+        void aplicarCategoriaEAvancar() {
+            int i = categoriaAtual;
+            for (Jogador alvo : jogadores.values()) {
+                int atribuir = 0, desconsiderar = 0;
+                for (Map<String, Boolean> votos : julgamentos.values()) {
+                    Boolean v = votos.get(alvo.id);
+                    if (v != null) { if (v) atribuir++; else desconsiderar++; }
+                }
+                String resposta = i < alvo.respostas.size() ? alvo.respostas.get(i).trim() : "";
+                boolean letraCerta = !resposta.isEmpty() && norm(resposta).startsWith(norm(letra));
+                int iguais = 0;
+                for (Jogador outro : jogadores.values()) {
+                    String r = i < outro.respostas.size() ? outro.respostas.get(i).trim() : "";
+                    if (!r.isEmpty() && norm(r).equals(norm(resposta))) iguais++;
+                }
+                int padrao = letraCerta ? (iguais <= 1 ? 10 : 5) : 0;
+                int p = atribuir > desconsiderar ? Math.max(5, padrao) : 0;
+                while (alvo.pontosRodada.size() <= i) alvo.pontosRodada.add(0);
+                alvo.pontosRodada.set(i, p);
+                alvo.pontos += p;
+            }
+            categoriaAtual++;
+            julgamentos.clear(); confirmados.clear();
+            if (categoriaAtual >= categorias.size()) { fase = "ranking"; prontos.clear(); }
+        }
+
+        synchronized JSONObject pronto(JSONObject d) throws Exception {
+            if (!fase.equals("ranking")) return ok();
+            String id = d.optString("id");
+            if (!jogadores.containsKey(id)) return ok();
+            prontos.add(id);
+            if (prontos.size() >= jogadores.size()) {
+                if (rodada < rodadas) novaRodada();
+                else {
+                    rodada = 0; letrasUsadas.clear();
+                    for (Jogador j : jogadores.values()) j.pontos = 0;
+                    novaRodada();
+                }
+            }
+            return ok();
+        }
+
+        synchronized JSONObject estado() throws Exception {
+            if (fase.equals("jogando") && System.currentTimeMillis() >= fimRodada) encerrar("timer");
+            if (fase.equals("stop") && System.currentTimeMillis() >= stopAte) { fase = "julgamento"; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); }
+            JSONObject e = new JSONObject();
+            e.put("fase", fase); e.put("letra", letra); e.put("rodada", rodada); e.put("rodadas", rodadas);
+            e.put("tempoRestante", fase.equals("jogando") ? Math.max(0, (fimRodada - System.currentTimeMillis() + 999) / 1000) : 0);
+            e.put("motivo", motivo); e.put("stopPor", stopPor); e.put("categoriaAtual", categoriaAtual);
+            e.put("julgados", quantosJulgaram()); e.put("confirmados", confirmados.size()); e.put("prontos", prontos.size());
+            JSONObject julg = new JSONObject();
+            for (Map.Entry<String, Map<String, Boolean>> entrada : julgamentos.entrySet()) {
+                JSONObject votos = new JSONObject();
+                for (Map.Entry<String, Boolean> voto : entrada.getValue().entrySet()) votos.put(voto.getKey(), voto.getValue());
+                julg.put(entrada.getKey(), votos);
+            }
+            e.put("julgamentos", julg);
+            e.put("confirmadosIds", new JSONArray(confirmados));
+            e.put("prontosIds", new JSONArray(prontos));
+            e.put("categorias", new JSONArray(categorias));
+            JSONArray js = new JSONArray();
+            for (Jogador j : jogadores.values()) {
+                JSONObject o = new JSONObject();
+                o.put("id", j.id); o.put("nome", j.nome); o.put("pontos", j.pontos);
+                o.put("respostas", new JSONArray(j.respostas)); o.put("pontosRodada", new JSONArray(j.pontosRodada));
+                js.put(o);
+            }
+            e.put("jogadores", js);
+            return e;
+        }
+
+        JSONObject ok() throws Exception { return new JSONObject().put("ok", true); }
+        static String norm(String s) {
+            String n = Normalizer.normalize(s == null ? "" : s.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+            return n.replaceAll("\\p{M}", "");
+        }
+    }
+}
