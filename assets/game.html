@@ -14,7 +14,7 @@ Profissão</textarea></label>
 <label>Rodadas<input id="rodadasConfig" type="number" value="5" min="1" max="18"></label><small>Letra não repete na partida.</small>
 <p><small>No julgamento, alternativa diferente com a letra certa vale 10 pontos por padrão; repetida com a letra certa vale 5. O julgamento da maioria confirma ou desconsidera.</small></p>
 <p><small>Os outros celulares abrem o app, tocam em Entrar em sala Bluetooth e escolhem este aparelho. Sem Wi-Fi, sem hotspot e sem internet.</small></p>
-</div><div id="configPonto" hidden><label>Pontos por lado<input id="pontoN" type="number" value="6" min="4" max="9"></label>
+</div><div id="configPonto" hidden><label><svg width="34" height="18" viewBox="0 0 34 18" style="vertical-align:middle"><line x1="4" y1="9" x2="30" y2="9" stroke="#c084fc" stroke-width="3"/><path d="M4 9 L11 4 M4 9 L11 14 M30 9 L23 4 M30 9 L23 14" stroke="#c084fc" stroke-width="3" fill="none"/></svg> Pontos na horizontal (X, até 9)<input id="pontoX" type="number" value="6" min="4" max="9"></label><label><svg width="18" height="34" viewBox="0 0 18 34" style="vertical-align:middle"><line x1="9" y1="4" x2="9" y2="30" stroke="#c084fc" stroke-width="3"/><path d="M9 4 L4 11 M9 4 L14 11 M9 30 L4 23 M9 30 L14 23" stroke="#c084fc" stroke-width="3" fill="none"/></svg> Pontos na vertical (Y, até 20)<input id="pontoY" type="number" value="6" min="4" max="20"></label>
 <label style="display:flex;align-items:center;gap:14px">Passar vez quando fizer ponto <span class="chave"><input id="passarVez" type="checkbox"><span class="trilho"></span></span></label>
 <p><small>Cada jogador faz um traço entre dois pontos por vez. Quem fecha um quadrado coloca a inicial do nome dentro dele e ganha 1 ponto.</small></p></div>
 <button id="iniciar">Iniciar partida</button></div></section>
@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id);
 async function api(caminho,dados){if(window.AndroidBridge){const txt=window.AndroidBridge.acao(caminho,JSON.stringify(dados||{}));return JSON.parse(txt||'{}')}const r=await fetch(caminho,{method:dados?'POST':'GET',headers:{'Content-Type':'application/json'},body:dados?JSON.stringify(dados):undefined});return r.json()}
 $('configHost').hidden=!host;
 $('entrar').onclick=async()=>{const r=await api('/join',{id:meuId,nome:$('nome').value||'Jogador'});meuId=r.id;localStorage.setItem('stop-id',meuId);$('info').textContent='Você entrou na sala.';atualizar()};
-$('iniciar').onclick=async()=>{const r=await api('/join',{id:meuId,nome:$('nome').value||'Jogador'});meuId=r.id;localStorage.setItem('stop-id',meuId);await api('/start',{jogo:jogoEscolhido,pontoN:+$('pontoN').value,passarVez:$('passarVez').checked,categorias:$('categorias').value.split('\n').map(s=>s.trim()).filter(Boolean),tempo:+$('tempoConfig').value,rodadas:+$('rodadasConfig').value,pu:5,pr:5});atualizar()};
+$('iniciar').onclick=async()=>{const r=await api('/join',{id:meuId,nome:$('nome').value||'Jogador'});meuId=r.id;localStorage.setItem('stop-id',meuId);await api('/start',{jogo:jogoEscolhido,pontoX:+$('pontoX').value,pontoY:+$('pontoY').value,passarVez:$('passarVez').checked,categorias:$('categorias').value.split('\n').map(s=>s.trim()).filter(Boolean),tempo:+$('tempoConfig').value,rodadas:+$('rodadasConfig').value,pu:5,pr:5});atualizar()};
 $('stop').onclick=async()=>{await enviarRespostas();await api('/stop',{id:meuId});atualizar()};
 $('proxima').onclick=async()=>{await api('/next',{});atualizar()};
 $('reiniciar').onclick=async()=>{await api('/reset',{});rodadaMontada=0;atualizar()};
@@ -48,21 +48,22 @@ async function confirmarCategoria(){await api('/confirm',{id:meuId});atualizar()
 async function voltarInicio(){if(host)await api('/reset',{});rodadaMontada=0;atualizar();window.scrollTo({top:0,behavior:'smooth'})}
 async function traco(tipo,r,c){await api('/traco',{id:meuId,tipo:tipo,r:r,c:c});atualizar()}
 async function prontoProxima(){await api('/ready',{id:meuId});atualizar()}
-function renderPonto(e){const pt=e.ponto,n=pt.n,esp=64,m=36,tam=m*2+esp*(n-1);
+function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+esp*(nx-1),alt=m*2+esp*(ny-1);
+ const corDe=id=>{const j=e.jogadores.find(x=>x.id===id);return j&&j.cor?j.cor:'#a855f7'};
  const vezJog=e.jogadores.find(j=>j.id===pt.vez);
  const minhaVez=pt.vez===meuId&&e.fase==='ponto';
- let svg=`<svg viewBox="0 0 ${tam} ${tam}" style="width:100%;max-width:520px;display:block;margin:auto">`;
- for(const k in pt.donos){const[r,c]=k.split(',').map(Number);const dono=e.jogadores.find(j=>j.id===pt.donos[k]);const inicial=dono?esc(dono.nome.trim().charAt(0).toUpperCase()):'?';
-  svg+=`<rect x="${m+c*esp}" y="${m+r*esp}" width="${esp}" height="${esp}" fill="#a855f733"/><text x="${m+c*esp+esp/2}" y="${m+r*esp+esp/2+12}" font-size="34" font-weight="800" fill="#c084fc" text-anchor="middle">${inicial}</text>`}
- for(let r=0;r<n;r++)for(let c=0;c<n-1;c++){const feito=pt.h.includes(r+','+c);
-  svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+(c+1)*esp}" y2="${m+r*esp}" stroke="${feito?'#a855f7':'#33334a'}" stroke-width="${feito?7:3}" stroke-linecap="round"/>`;
-  if(!feito&&minhaVez)svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+(c+1)*esp}" y2="${m+r*esp}" stroke="transparent" stroke-width="30" style="cursor:pointer" onclick="traco('h',${r},${c})"/>`}
- for(let r=0;r<n-1;r++)for(let c=0;c<n;c++){const feito=pt.v.includes(r+','+c);
-  svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+c*esp}" y2="${m+(r+1)*esp}" stroke="${feito?'#a855f7':'#33334a'}" stroke-width="${feito?7:3}" stroke-linecap="round"/>`;
-  if(!feito&&minhaVez)svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+c*esp}" y2="${m+(r+1)*esp}" stroke="transparent" stroke-width="30" style="cursor:pointer" onclick="traco('v',${r},${c})"/>`}
- for(let r=0;r<n;r++)for(let c=0;c<n;c++)svg+=`<circle cx="${m+c*esp}" cy="${m+r*esp}" r="7" fill="#fff"/>`;
+ let svg=`<svg viewBox="0 0 ${larg} ${alt}" style="width:100%;max-width:520px;display:block;margin:auto">`;
+ for(const k in pt.donos){const[r,c]=k.split(',').map(Number);const dono=e.jogadores.find(j=>j.id===pt.donos[k]);const inicial=dono?esc(dono.nome.trim().charAt(0).toUpperCase()):'?';const cor=corDe(pt.donos[k]);
+  svg+=`<rect x="${m+c*esp}" y="${m+r*esp}" width="${esp}" height="${esp}" fill="${cor}33"/><text x="${m+c*esp+esp/2}" y="${m+r*esp+esp/2+12}" font-size="34" font-weight="800" fill="${cor}" text-anchor="middle">${inicial}</text>`}
+ for(let r=0;r<ny;r++)for(let c=0;c<nx-1;c++){const dono=pt.h[r+','+c];
+  svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+(c+1)*esp}" y2="${m+r*esp}" stroke="${dono?corDe(dono):'#33334a'}" stroke-width="${dono?7:3}" stroke-linecap="round"/>`;
+  if(!dono&&minhaVez)svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+(c+1)*esp}" y2="${m+r*esp}" stroke="transparent" stroke-width="30" style="cursor:pointer" onclick="traco('h',${r},${c})"/>`}
+ for(let r=0;r<ny-1;r++)for(let c=0;c<nx;c++){const dono=pt.v[r+','+c];
+  svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+c*esp}" y2="${m+(r+1)*esp}" stroke="${dono?corDe(dono):'#33334a'}" stroke-width="${dono?7:3}" stroke-linecap="round"/>`;
+  if(!dono&&minhaVez)svg+=`<line x1="${m+c*esp}" y1="${m+r*esp}" x2="${m+c*esp}" y2="${m+(r+1)*esp}" stroke="transparent" stroke-width="30" style="cursor:pointer" onclick="traco('v',${r},${c})"/>`}
+ for(let r=0;r<ny;r++)for(let c=0;c<nx;c++)svg+=`<circle cx="${m+c*esp}" cy="${m+r*esp}" r="7" fill="#fff"/>`;
  svg+='</svg>';
- const placar=[...e.jogadores].sort((a,b)=>b.pontos-a.pontos).map(j=>`<span>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('');
+ const placar=[...e.jogadores].sort((a,b)=>b.pontos-a.pontos).map(j=>`<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${j.cor||'#a855f7'};margin-right:6px"></i>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('');
  let titulo=e.fase==='pontoFim'?'Fim de jogo!':(minhaVez?'Sua vez: toque entre dois pontos':'Vez de '+esc(vezJog?vezJog.nome:''));
  if(e.fase==='pontoFim'&&e.jogadores.length){const top=Math.max(...e.jogadores.map(j=>j.pontos));const v=e.jogadores.filter(j=>j.pontos===top).map(j=>esc(j.nome)).join(' e ');titulo='Fim de jogo! Venceu: '+v}
  $('ponto').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Jogo do Ponto</h2><p><b>${titulo}</b></p><div class="jogadores">${placar}</div>${svg}<p><small>${pt.passarVez?'Passar vez quando fizer ponto: ligado.':'Quem fecha quadrado joga de novo.'}</small></p>`}

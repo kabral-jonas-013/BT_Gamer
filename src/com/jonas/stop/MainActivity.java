@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 105; // 1.5
+                int versaoAtual = 106; // 1.6
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -325,14 +325,14 @@ public class MainActivity extends Activity {
     }
 
     static class Jogador {
-        String id, nome; int pontos; List<String> respostas = new ArrayList<>(); List<Integer> pontosRodada = new ArrayList<>();
+        String id, nome, cor = "#a855f7"; int pontos; List<String> respostas = new ArrayList<>(); List<Integer> pontosRodada = new ArrayList<>();
         Jogador(String id, String nome) { this.id = id; this.nome = nome; }
     }
 
     static class Sala {
         String fase = "aguardando", letra = "?", motivo = "", stopPor = "", jogoAtual = "stop";
-        int pontoN = 6, vezIdx = 0; boolean passarVezPonto = false;
-        Set<String> linhasH = new HashSet<>(), linhasV = new HashSet<>();
+        int pontoX = 6, pontoY = 6, vezIdx = 0; boolean passarVezPonto = false;
+        Map<String,String> linhasH = new HashMap<>(), linhasV = new HashMap<>();
         Map<String,String> donosQuadrado = new HashMap<>();
         List<String> categorias = Arrays.asList("Nome","Cidade","Animal","Fruta","Cor","Objeto","Profissão");
         LinkedHashMap<String, Jogador> jogadores = new LinkedHashMap<>();
@@ -361,7 +361,13 @@ public class MainActivity extends Activity {
         synchronized JSONObject iniciar(JSONObject d) throws Exception {
             jogoAtual = d.optString("jogo", "stop");
             if (jogoAtual.equals("ponto")) {
-                pontoN = Math.max(4, Math.min(9, d.optInt("pontoN", 6)));
+                pontoX = Math.max(4, Math.min(9, d.optInt("pontoX", 6)));
+                pontoY = Math.max(4, Math.min(20, d.optInt("pontoY", 6)));
+                String[] paleta = {"#a855f7","#22c55e","#f59e0b","#38bdf8","#f87171","#facc15","#34d399","#fb7185"};
+                List<String> cores = new ArrayList<>(Arrays.asList(paleta));
+                Collections.shuffle(cores);
+                int ci = 0;
+                for (Jogador j : jogadores.values()) j.cor = cores.get(ci++ % cores.size());
                 passarVezPonto = d.optBoolean("passarVez", false);
                 linhasH.clear(); linhasV.clear(); donosQuadrado.clear(); vezIdx = 0;
                 for (Jogador j : jogadores.values()) j.pontos = 0;
@@ -390,23 +396,23 @@ public class MainActivity extends Activity {
             if (!atual.id.equals(d.optString("id"))) return ok();
             String tipo = d.optString("tipo"); int r = d.optInt("r", -1), c = d.optInt("c", -1);
             String chave = r + "," + c;
-            boolean valido = tipo.equals("h") ? (r >= 0 && r < pontoN && c >= 0 && c < pontoN - 1 && !linhasH.contains(chave))
-                                              : (tipo.equals("v") && r >= 0 && r < pontoN - 1 && c >= 0 && c < pontoN && !linhasV.contains(chave));
+            boolean valido = tipo.equals("h") ? (r >= 0 && r < pontoY && c >= 0 && c < pontoX - 1 && !linhasH.containsKey(chave))
+                                              : (tipo.equals("v") && r >= 0 && r < pontoY - 1 && c >= 0 && c < pontoX && !linhasV.containsKey(chave));
             if (!valido) return ok();
-            (tipo.equals("h") ? linhasH : linhasV).add(chave);
+            (tipo.equals("h") ? linhasH : linhasV).put(chave, atual.id);
             int fechou = 0;
             int[][] candidatos = tipo.equals("h") ? new int[][]{{r - 1, c}, {r, c}} : new int[][]{{r, c - 1}, {r, c}};
             for (int[] q : candidatos) {
                 int qr = q[0], qc = q[1];
-                if (qr < 0 || qc < 0 || qr >= pontoN - 1 || qc >= pontoN - 1) continue;
+                if (qr < 0 || qc < 0 || qr >= pontoY - 1 || qc >= pontoX - 1) continue;
                 String qk = qr + "," + qc;
                 if (donosQuadrado.containsKey(qk)) continue;
-                if (linhasH.contains(qr + "," + qc) && linhasH.contains((qr + 1) + "," + qc)
-                        && linhasV.contains(qr + "," + qc) && linhasV.contains(qr + "," + (qc + 1))) {
+                if (linhasH.containsKey(qr + "," + qc) && linhasH.containsKey((qr + 1) + "," + qc)
+                        && linhasV.containsKey(qr + "," + qc) && linhasV.containsKey(qr + "," + (qc + 1))) {
                     donosQuadrado.put(qk, atual.id); atual.pontos++; fechou++;
                 }
             }
-            if (donosQuadrado.size() >= (pontoN - 1) * (pontoN - 1)) fase = "pontoFim";
+            if (donosQuadrado.size() >= (pontoX - 1) * (pontoY - 1)) fase = "pontoFim";
             else if (fechou == 0 || passarVezPonto) vezIdx = (vezIdx + 1) % ordem.size();
             return ok();
         }
@@ -560,15 +566,16 @@ public class MainActivity extends Activity {
             JSONArray js = new JSONArray();
             for (Jogador j : jogadores.values()) {
                 JSONObject o = new JSONObject();
-                o.put("id", j.id); o.put("nome", j.nome); o.put("pontos", j.pontos);
+                o.put("id", j.id); o.put("nome", j.nome); o.put("pontos", j.pontos); o.put("cor", j.cor);
                 o.put("respostas", new JSONArray(j.respostas)); o.put("pontosRodada", new JSONArray(j.pontosRodada));
                 js.put(o);
             }
             e.put("jogadores", js);
             e.put("jogo", jogoAtual);
             JSONObject pt = new JSONObject();
-            pt.put("n", pontoN); pt.put("passarVez", passarVezPonto);
-            pt.put("h", new JSONArray(linhasH)); pt.put("v", new JSONArray(linhasV));
+            pt.put("x", pontoX); pt.put("y", pontoY); pt.put("passarVez", passarVezPonto);
+            JSONObject lh = new JSONObject(); for (Map.Entry<String,String> en : linhasH.entrySet()) lh.put(en.getKey(), en.getValue()); pt.put("h", lh);
+            JSONObject lv = new JSONObject(); for (Map.Entry<String,String> en : linhasV.entrySet()) lv.put(en.getKey(), en.getValue()); pt.put("v", lv);
             JSONObject donos = new JSONObject();
             for (Map.Entry<String,String> en : donosQuadrado.entrySet()) donos.put(en.getKey(), en.getValue());
             pt.put("donos", donos);
