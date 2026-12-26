@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 101; // 1.1
+                int versaoAtual = 102; // 1.2
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -333,7 +333,7 @@ public class MainActivity extends Activity {
         List<String> categorias = Arrays.asList("Nome","Cidade","Animal","Fruta","Cor","Objeto","Profissão");
         LinkedHashMap<String, Jogador> jogadores = new LinkedHashMap<>();
         int tempo = 60, rodadas = 5, rodada = 0, pu = 10, pr = 5;
-        long fimRodada = 0, stopAte = 0;
+        long fimRodada = 0, stopAte = 0, roletaAte = 0;
         int categoriaAtual = 0;
         Map<String, Map<String, Boolean>> julgamentos = new HashMap<>();
         Set<String> confirmados = new HashSet<>();
@@ -402,8 +402,9 @@ public class MainActivity extends Activity {
             if (livres.isEmpty()) { fase = "ranking"; return; }
             letra = livres.get(new Random().nextInt(livres.size()));
             letrasUsadas.add(letra);
-            fase = "jogando"; motivo = ""; stopPor = ""; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear();
-            fimRodada = System.currentTimeMillis() + tempo * 1000L;
+            fase = "roleta"; motivo = ""; stopPor = ""; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear();
+            roletaAte = System.currentTimeMillis() + 3000;
+            fimRodada = roletaAte + tempo * 1000L;
             for (Jogador j : jogadores.values()) { j.respostas = new ArrayList<>(); j.pontosRodada = new ArrayList<>(); }
         }
 
@@ -429,16 +430,23 @@ public class MainActivity extends Activity {
         }
 
         boolean julgouTudo(String votante) {
-            Map<String, Boolean> votos = julgamentos.get(votante);
-            if (votos == null) return false;
-            for (String alvo : jogadores.keySet()) if (!votos.containsKey(alvo)) return false;
-            return true;
+            return jogadores.containsKey(votante);
+        }
+
+        int padraoDe(Jogador alvo, int i) {
+            String resposta = i < alvo.respostas.size() ? alvo.respostas.get(i).trim() : "";
+            boolean letraCerta = !resposta.isEmpty() && norm(resposta).startsWith(norm(letra));
+            if (!letraCerta) return 0;
+            int iguais = 0;
+            for (Jogador outro : jogadores.values()) {
+                String r = i < outro.respostas.size() ? outro.respostas.get(i).trim() : "";
+                if (!r.isEmpty() && norm(r).equals(norm(resposta))) iguais++;
+            }
+            return iguais <= 1 ? 10 : 5;
         }
 
         int quantosJulgaram() {
-            int n = 0;
-            for (String votante : jogadores.keySet()) if (julgouTudo(votante)) n++;
-            return n;
+            return confirmados.size();
         }
 
         synchronized JSONObject confirmar(JSONObject d) throws Exception {
@@ -453,19 +461,14 @@ public class MainActivity extends Activity {
         void aplicarCategoriaEAvancar() {
             int i = categoriaAtual;
             for (Jogador alvo : jogadores.values()) {
+                int padrao = padraoDe(alvo, i);
                 int atribuir = 0, desconsiderar = 0;
-                for (Map<String, Boolean> votos : julgamentos.values()) {
-                    Boolean v = votos.get(alvo.id);
-                    if (v != null) { if (v) atribuir++; else desconsiderar++; }
+                for (String votante : jogadores.keySet()) {
+                    Map<String, Boolean> votos = julgamentos.get(votante);
+                    Boolean v = votos == null ? null : votos.get(alvo.id);
+                    boolean efetivo = v != null ? v : padrao > 0;
+                    if (efetivo) atribuir++; else desconsiderar++;
                 }
-                String resposta = i < alvo.respostas.size() ? alvo.respostas.get(i).trim() : "";
-                boolean letraCerta = !resposta.isEmpty() && norm(resposta).startsWith(norm(letra));
-                int iguais = 0;
-                for (Jogador outro : jogadores.values()) {
-                    String r = i < outro.respostas.size() ? outro.respostas.get(i).trim() : "";
-                    if (!r.isEmpty() && norm(r).equals(norm(resposta))) iguais++;
-                }
-                int padrao = letraCerta ? (iguais <= 1 ? 10 : 5) : 0;
                 int p = atribuir > desconsiderar ? Math.max(5, padrao) : 0;
                 while (alvo.pontosRodada.size() <= i) alvo.pontosRodada.add(0);
                 alvo.pontosRodada.set(i, p);
@@ -493,11 +496,13 @@ public class MainActivity extends Activity {
         }
 
         synchronized JSONObject estado() throws Exception {
+            if (fase.equals("roleta") && System.currentTimeMillis() >= roletaAte) fase = "jogando";
             if (fase.equals("jogando") && System.currentTimeMillis() >= fimRodada) encerrar("timer");
             if (fase.equals("stop") && System.currentTimeMillis() >= stopAte) { fase = "julgamento"; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); }
             JSONObject e = new JSONObject();
             e.put("fase", fase); e.put("letra", letra); e.put("rodada", rodada); e.put("rodadas", rodadas);
             e.put("tempoRestante", fase.equals("jogando") ? Math.max(0, (fimRodada - System.currentTimeMillis() + 999) / 1000) : 0);
+            e.put("roletaRestante", fase.equals("roleta") ? Math.max(0, roletaAte - System.currentTimeMillis()) : 0);
             e.put("motivo", motivo); e.put("stopPor", stopPor); e.put("categoriaAtual", categoriaAtual);
             e.put("julgados", quantosJulgaram()); e.put("confirmados", confirmados.size()); e.put("prontos", prontos.size());
             JSONObject julg = new JSONObject();

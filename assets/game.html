@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stop Adedonha</title>
-<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#101018;color:#fff}main{max-width:820px;margin:auto;padding:22px 16px 44px}h1{margin:0}.sub{color:#b9b9c9}.card{background:#1b1b28;border:1px solid #33334a;border-radius:16px;padding:18px;margin-top:16px}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px}button{border:0;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:700;background:#a855f7;color:#fff;cursor:pointer}.sec{background:#26263a}.stop{background:#dc2626;width:100%;margin-top:18px;font-size:21px}.letra{font-size:76px;font-weight:800;color:#c084fc;line-height:1}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.tempo{font-size:34px;font-weight:700}.jogadores{display:flex;gap:8px;flex-wrap:wrap}.jogadores span{background:#26263a;padding:7px 11px;border-radius:999px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #33334a;padding:8px;text-align:left}small{color:#aaa}.overlay{position:fixed;inset:0;background:#dc2626;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;text-align:center}.overlay.on{display:flex}.overlay .quem{font-size:34px;font-weight:700}.overlay .stopGrande{font-size:110px;font-weight:900;letter-spacing:2px;line-height:1}.sugestao{width:100%;text-align:left;background:#26263a;margin-top:12px;padding:16px}.sugestao .autor{color:#c084fc;font-size:15px}.sugestao .palavra{font-size:26px;margin:4px 0}.sugestao .voto{font-size:16px;color:#ddd}.sugestao.atribuir{outline:3px solid #22c55e}.sugestao.desconsiderar{outline:3px solid #f87171;opacity:.75}.confirmar{width:100%;margin-top:18px}.lupa{position:absolute;top:22px;right:10px;width:40px;height:40px;border-radius:50%;padding:9px;background:#3b3b55;display:flex;align-items:center;justify-content:center}.lupa svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}.confirmar:disabled{opacity:.45}</style></head><body><main>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#101018;color:#fff}main{max-width:820px;margin:auto;padding:22px 16px 44px}h1{margin:0}.sub{color:#b9b9c9}.card{background:#1b1b28;border:1px solid #33334a;border-radius:16px;padding:18px;margin-top:16px}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px}button{border:0;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:700;background:#a855f7;color:#fff;cursor:pointer}.sec{background:#26263a}.stop{background:#dc2626;width:100%;margin-top:18px;font-size:21px}.letra{font-size:76px;font-weight:800;color:#c084fc;line-height:1}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.tempo{font-size:34px;font-weight:700}.jogadores{display:flex;gap:8px;flex-wrap:wrap}.jogadores span{background:#26263a;padding:7px 11px;border-radius:999px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #33334a;padding:8px;text-align:left}small{color:#aaa}.overlay{position:fixed;inset:0;background:#dc2626;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;text-align:center}.overlay.on{display:flex}.overlay .quem{font-size:34px;font-weight:700}.overlay .stopGrande{font-size:110px;font-weight:900;letter-spacing:2px;line-height:1}.roleta{background:#101018}.roleta .letraGrande{font-size:180px;font-weight:900;color:#c084fc;line-height:1}.roleta .girando{animation:treme .08s infinite alternate}@keyframes treme{from{transform:translateY(-3px) rotate(-2deg)}to{transform:translateY(3px) rotate(2deg)}}.sugestao{width:100%;text-align:left;background:#26263a;margin-top:12px;padding:16px}.sugestao .autor{color:#c084fc;font-size:15px}.sugestao .palavra{font-size:26px;margin:4px 0}.sugestao .voto{font-size:16px;color:#ddd}.sugestao.atribuir{outline:3px solid #22c55e}.sugestao.desconsiderar{outline:3px solid #f87171;opacity:.75}.confirmar{width:100%;margin-top:18px}.lupa{position:absolute;top:22px;right:10px;width:40px;height:40px;border-radius:50%;padding:9px;background:#3b3b55;display:flex;align-items:center;justify-content:center}.lupa svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}.confirmar:disabled{opacity:.45}</style></head><body><main>
 <h1>Stop / Adedonha</h1><div class="sub" id="info">Conectando à sala…</div>
 <section class="card" id="entrada"><h2>Jogadores na sala</h2><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
 <div id="configHost" hidden><h2>Configuração do anfitrião</h2>
@@ -21,7 +21,7 @@ Profissão</textarea></label>
 <div id="acoesHost" hidden style="margin-top:14px"><button id="proxima">Próxima rodada</button> <button class="sec" id="reiniciar">Reiniciar partida</button></div></section>
 <section class="card" id="julgamento" hidden></section>
 <section class="card" id="ranking" hidden></section>
-</main><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
+</main><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="letraGrande girando" id="letraRoleta">?</div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
 <script>
 const params=new URLSearchParams(location.search), host=params.get('host')==='1';
 let meuId=localStorage.getItem('stop-id')||'', estado=null, rodadaMontada=0, enviando=false;
@@ -44,11 +44,13 @@ async function prontoProxima(){await api('/ready',{id:meuId});atualizar()}
 function render(){const e=estado;if(!e)return;
  const lista=e.jogadores.map(j=>`<span>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('')||'<span>Ninguém entrou ainda</span>';$('jogadores').innerHTML=lista;const je=$('jogadoresEntrada');if(je)je.innerHTML=lista;
  $('overlayStop').className='overlay'+(e.fase==='stop'?' on':'');
+ $('overlayRoleta').className='overlay roleta'+(e.fase==='roleta'?' on':'');
+ if(e.fase==='roleta'){const letras='ABCDEFGH IJLMNOPRSTV'.replace(' ','').split('');const restante=e.roletaRestante||0;const idx=Math.floor((3000-restante)/90);$('letraRoleta').textContent=restante>350?letras[idx%letras.length]:e.letra;$('letraRoleta').className='letraGrande'+(restante>350?' girando':'')}
  if(e.fase==='stop')$('stopQuem').textContent=e.stopPor||'timer';
  if(e.fase==='aguardando'){$('info').textContent=host?'Sala criada. Aguardando jogadores e início da partida.':'Sala encontrada. Entre com seu nome e aguarde o anfitrião.';$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('entrada').hidden=false;return}
  $('entrada').hidden=true;
  $('rodada').textContent=e.rodada+' de '+e.rodadas;$('letra').textContent=e.letra;$('tempo').textContent=e.tempoRestante;
- if(e.fase==='jogando'||e.fase==='stop'){
+ if(e.fase==='jogando'||e.fase==='stop'||e.fase==='roleta'){
   $('jogo').hidden=false;$('julgamento').hidden=true;$('ranking').hidden=true;
   if(rodadaMontada!==e.rodada||$('form').children.length!==e.categorias.length){rodadaMontada=e.rodada;$('form').innerHTML=e.categorias.map((c,i)=>`<label>${esc(c)}<input id="r${i}" autocomplete="off" placeholder="${esc(c)} com ${e.letra}"></label>`).join('')}
   const travado=e.fase!=='jogando';e.categorias.forEach((c,i)=>{const el=$('r'+i);if(el)el.disabled=travado});$('stop').disabled=travado;
@@ -59,23 +61,24 @@ function render(){const e=estado;if(!e)return;
   $('ranking').hidden=true;$('julgamento').hidden=false;
   const i=e.categoriaAtual, cat=e.categorias[i]||'';
   const meus=(e.julgamentos&&e.julgamentos[meuId])||{};
-  const julgouTudo=e.jogadores.every(j=>meus[j.id]!==undefined);
+  const julgouTudo=true;
   const jaConfirmei=(e.confirmadosIds||[]).includes(meuId);
   let html=`<h2>Julgamento</h2><div>Rodada ${e.rodada} de ${e.rodadas} · Letra <b>${e.letra}</b></div><h3>Categoria ${i+1} de ${e.categorias.length}: ${esc(cat)}</h3>`;
   html+=`<p>Julgaram: <b>${e.julgados||0} de ${e.jogadores.length}</b> · Confirmaram: <b>${e.confirmados||0} de ${e.jogadores.length}</b></p>`;
-  html+='<p><small>Toque em cada sugestão para julgar. Primeiro toque: atribuir 5 pontos. Toque de novo: desconsiderar. Vale a maioria.</small></p>';
+  html+='<p><small>O julgamento já vem no padrão do jogo. Toque numa sugestão só se quiser mudar: atribuir vira desconsiderar e o contrário. Vale a maioria, e dá para confirmar direto.</small></p>';
   e.jogadores.forEach(j=>{
     const voto=meus[j.id];
-    const classe=voto===undefined?'':(voto?' atribuir':' desconsiderar');
-    const texto=voto===undefined?'Toque para julgar':(voto?'Atribuir 5 pontos':'Desconsiderar');
     const resp=(j.respostas[i]||'').trim();
     const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const iguais=e.jogadores.filter(o=>norm((o.respostas[i]||'').trim())===norm(resp)&&resp).length;
     const padrao=resp&&norm(resp).startsWith(norm(e.letra))?(iguais<=1?10:5):0;
-    html+=`<div style="position:relative"><button class="sugestao${classe}" onclick="julgar('${j.id}',${voto===undefined?'undefined':voto})"><div class="autor">${esc(j.nome)}</div><div class="palavra">${esc(resp||'—')}</div><div class="voto">Padrão: ${padrao} pontos · ${texto}</div></button><button class="lupa" aria-label="Pesquisar sugestão" onclick="pesquisarSugestao('${esc(resp).replaceAll("'","\\'")}','${esc(cat).replaceAll("'","\\'")}')"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg></button></div>`;
+    const efetivo=voto!==undefined?voto:padrao>0;
+    const classe=efetivo?' atribuir':' desconsiderar';
+    const texto=efetivo?'Atribuir '+(padrao>0?padrao:5)+' pontos':'Desconsiderar';
+    html+=`<div style="position:relative"><button class="sugestao${classe}" onclick="julgar('${j.id}',${efetivo})"><div class="autor">${esc(j.nome)}</div><div class="palavra">${esc(resp||'—')}</div><div class="voto">Padrão: ${padrao} pontos · ${texto}</div></button><button class="lupa" aria-label="Pesquisar sugestão" onclick="pesquisarSugestao('${esc(resp).replaceAll("'","\\'")}','${esc(cat).replaceAll("'","\\'")}')"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg></button></div>`;
   });
   html+=`<button class="confirmar" ${(!julgouTudo||jaConfirmei)?'disabled':''} onclick="confirmarCategoria()">${jaConfirmei?'Confirmado — aguardando os outros':'Confirmar'}</button>`;
-  if(!julgouTudo)html+='<p><small>Julga todas as sugestões para liberar o Confirmar.</small></p>';
+  
   $('julgamento').innerHTML=html;return;
  }
  if(e.fase==='ranking'){
