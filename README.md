@@ -1,4 +1,6 @@
-# BT Gamer — Stop / Adedonha
+# Games BT
+
+Hub de jogos simples via Bluetooth. Primeiro jogo: Stop / Adedonha.
 
 Jogo Stop (Adedonha) multiplayer para até 8 celulares Android, com conexão direta por Bluetooth, sem Wi-Fi, sem hotspot e sem internet durante a partida.
 

@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stop Adedonha</title>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Games BT</title>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#101018;color:#fff}main{max-width:820px;margin:auto;padding:22px 16px 44px}h1{margin:0}.sub{color:#b9b9c9}.card{background:#1b1b28;border:1px solid #33334a;border-radius:16px;padding:18px;margin-top:16px}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px}button{border:0;border-radius:12px;padding:14px 20px;font-size:17px;font-weight:700;background:#a855f7;color:#fff;cursor:pointer}.sec{background:#26263a}.stop{background:#dc2626;width:100%;margin-top:18px;font-size:21px}.letra{font-size:76px;font-weight:800;color:#c084fc;line-height:1}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.tempo{font-size:34px;font-weight:700}.jogadores{display:flex;gap:8px;flex-wrap:wrap}.jogadores span{background:#26263a;padding:7px 11px;border-radius:999px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #33334a;padding:8px;text-align:left}small{color:#aaa}.overlay{position:fixed;inset:0;background:#dc2626;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;text-align:center}.overlay.on{display:flex}.overlay .quem{font-size:34px;font-weight:700}.overlay .stopGrande{font-size:110px;font-weight:900;letter-spacing:2px;line-height:1}.roleta{background:#101018}.roleta .letraGrande{font-size:180px;font-weight:900;color:#c084fc;line-height:1}.roleta .girando{animation:treme .08s infinite alternate}@keyframes treme{from{transform:translateY(-3px) rotate(-2deg)}to{transform:translateY(3px) rotate(2deg)}}.sugestao{width:100%;text-align:left;background:#26263a;margin-top:12px;padding:16px}.sugestao .autor{color:#c084fc;font-size:15px}.sugestao .palavra{font-size:26px;margin:4px 0}.sugestao .voto{font-size:16px;color:#ddd}.sugestao.atribuir{outline:3px solid #22c55e}.sugestao.desconsiderar{outline:3px solid #f87171;opacity:.75}.confirmar{width:100%;margin-top:18px}.lupa{position:absolute;top:22px;right:10px;width:40px;height:40px;border-radius:50%;padding:9px;background:#3b3b55;display:flex;align-items:center;justify-content:center}.lupa svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round}.confirmar:disabled{opacity:.45}</style></head><body><main>
-<h1>Stop / Adedonha</h1><div class="sub" id="info">Conectando à sala…</div>
-<section class="card" id="entrada"><h2>Jogadores na sala</h2><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
+<h1>Games BT</h1><div class="sub">Hub de jogos simples via Bluetooth</div><div class="sub" id="info">Conectando à sala…</div>
+<section class="card" id="hub"><h2>Jogos</h2><button class="sugestao atribuir" onclick="document.getElementById('entrada').scrollIntoView({behavior:'smooth'})"><div class="autor">Disponível</div><div class="palavra">Stop / Adedonha</div><div class="voto">Até 8 celulares, sem Wi-Fi</div></button><p><small>Novos jogos entram aqui reaproveitando a mesma sala Bluetooth.</small></p></section><section class="card" id="entrada"><h2>Stop / Adedonha</h2><h3>Jogadores na sala</h3><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
 <div id="configHost" hidden><h2>Configuração do anfitrião</h2>
 <label>Categorias, uma por linha<textarea id="categorias" rows="7" style="width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px">Nome
 Cidade
@@ -15,7 +15,7 @@ Profissão</textarea></label>
 <p><small>No julgamento, alternativa diferente com a letra certa vale 10 pontos por padrão; repetida com a letra certa vale 5. O julgamento da maioria confirma ou desconsidera.</small></p>
 <p><small>Os outros celulares abrem o app, tocam em Entrar em sala Bluetooth e escolhem este aparelho. Sem Wi-Fi, sem hotspot e sem internet.</small></p>
 <button id="iniciar">Iniciar partida</button></div></section>
-<section class="card" id="jogo" hidden><div class="jogadores" id="jogadores"></div>
+<section class="card" id="jogo" hidden><button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><div class="jogadores" id="jogadores"></div>
 <div class="top"><div>Rodada <b id="rodada"></b> · Letra<div class="letra" id="letra">?</div></div><div>Tempo<div class="tempo" id="tempo">60</div></div></div>
 <form id="form"></form><button class="stop" id="stop">STOP!</button><div id="resultado"></div>
 <div id="acoesHost" hidden style="margin-top:14px"><button id="proxima">Próxima rodada</button> <button class="sec" id="reiniciar">Reiniciar partida</button></div></section>
@@ -40,6 +40,7 @@ function esc(t){return String(t||'').replaceAll('&','&amp;').replaceAll('<','&lt
 async function julgar(alvo,atual){const proximo=atual===undefined?true:!atual;await api('/judge',{id:meuId,alvo:alvo,atribuir:proximo});atualizar()}
 function pesquisarSugestao(sugestao,categoria){const q=sugestao+' é um(a) '+categoria;if(window.AndroidBridge&&window.AndroidBridge.pesquisar)window.AndroidBridge.pesquisar(q);else window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
 async function confirmarCategoria(){await api('/confirm',{id:meuId});atualizar()}
+async function voltarInicio(){if(host)await api('/reset',{});rodadaMontada=0;atualizar();window.scrollTo({top:0,behavior:'smooth'})}
 async function prontoProxima(){await api('/ready',{id:meuId});atualizar()}
 function render(){const e=estado;if(!e)return;
  const lista=e.jogadores.map(j=>`<span>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('')||'<span>Ninguém entrou ainda</span>';$('jogadores').innerHTML=lista;const je=$('jogadoresEntrada');if(je)je.innerHTML=lista;
@@ -47,8 +48,8 @@ function render(){const e=estado;if(!e)return;
  $('overlayRoleta').className='overlay roleta'+(e.fase==='roleta'?' on':'');
  if(e.fase==='roleta'){const letras='ABCDEFGH IJLMNOPRSTV'.replace(' ','').split('');const restante=e.roletaRestante||0;const idx=Math.floor((3000-restante)/90);$('letraRoleta').textContent=restante>350?letras[idx%letras.length]:e.letra;$('letraRoleta').className='letraGrande'+(restante>350?' girando':'')}
  if(e.fase==='stop')$('stopQuem').textContent=e.stopPor||'timer';
- if(e.fase==='aguardando'){$('info').textContent=host?'Sala criada. Aguardando jogadores e início da partida.':'Sala encontrada. Entre com seu nome e aguarde o anfitrião.';$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('entrada').hidden=false;return}
- $('entrada').hidden=true;
+ if(e.fase==='aguardando'){$('info').textContent=host?'Sala criada. Aguardando jogadores e início da partida.':'Sala encontrada. Entre com seu nome e aguarde o anfitrião.';$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('entrada').hidden=false;$('hub').hidden=false;return}
+ $('entrada').hidden=true;$('hub').hidden=true;
  $('rodada').textContent=e.rodada+' de '+e.rodadas;$('letra').textContent=e.letra;$('tempo').textContent=e.tempoRestante;
  if(e.fase==='jogando'||e.fase==='stop'||e.fase==='roleta'){
   $('jogo').hidden=false;$('julgamento').hidden=true;$('ranking').hidden=true;
@@ -63,9 +64,9 @@ function render(){const e=estado;if(!e)return;
   const meus=(e.julgamentos&&e.julgamentos[meuId])||{};
   const julgouTudo=true;
   const jaConfirmei=(e.confirmadosIds||[]).includes(meuId);
-  let html=`<h2>Julgamento</h2><div>Rodada ${e.rodada} de ${e.rodadas} · Letra <b>${e.letra}</b></div><h3>Categoria ${i+1} de ${e.categorias.length}: ${esc(cat)}</h3>`;
+  let html=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Julgamento</h2><div>Rodada ${e.rodada} de ${e.rodadas} · Letra <b>${e.letra}</b></div><h3>Categoria ${i+1} de ${e.categorias.length}: ${esc(cat)}</h3>`;
   html+=`<p>Julgaram: <b>${e.julgados||0} de ${e.jogadores.length}</b> · Confirmaram: <b>${e.confirmados||0} de ${e.jogadores.length}</b></p>`;
-  html+='<p><small>O julgamento já vem no padrão do jogo. Toque numa sugestão só se quiser mudar: atribuir vira desconsiderar e o contrário. Vale a maioria, e dá para confirmar direto.</small></p>';
+  html+='<p><small>Sugestões iguais valem 5 pontos automaticamente e diferente com a letra certa vale 10. O clique serve só para desconsiderar uma sugestão. Vale a maioria, e dá para confirmar direto.</small></p>';
   e.jogadores.forEach(j=>{
     const voto=meus[j.id];
     const resp=(j.respostas[i]||'').trim();
@@ -86,7 +87,7 @@ function render(){const e=estado;if(!e)return;
   const ordenados=[...e.jogadores].sort((a,b)=>b.pontos-a.pontos);
   const jaPronto=(e.prontosIds||[]).includes(meuId);
   const fim=e.rodada>=e.rodadas;
-  let html=`<h2>Ranking</h2><p>Rodada ${e.rodada} de ${e.rodadas} · Letra ${e.letra}</p>`;
+  let html=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Ranking</h2><p>Rodada ${e.rodada} de ${e.rodadas} · Letra ${e.letra}</p>`;
   html+=ordenados.map((j,i)=>`<div style="font-size:22px;margin:10px 0">${i+1}. ${esc(j.nome)} — <b>${j.pontos} pontos</b></div>`).join('');
   if(fim&&ordenados.length)html+=`<p><b>Vencedor: ${esc(ordenados[0].nome)}</b></p>`;
   html+=`<p>Prontos: <b>${e.prontos||0} de ${e.jogadores.length}</b></p>`;

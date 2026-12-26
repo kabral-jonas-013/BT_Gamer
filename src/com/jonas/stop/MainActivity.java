@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
         status = new TextView(this);
-        status.setText("Stop Adedonha Bluetooth: crie a sala neste celular ou entre na sala de outro. Sem Wi-Fi e sem internet.");
+        status.setText("Games BT: hub de jogos por Bluetooth. crie a sala neste celular ou entre na sala de outro. Sem Wi-Fi e sem internet.");
         status.setPadding(24, 16, 24, 8); status.setTextSize(16);
         raiz.addView(status);
         LinearLayout botoes = new LinearLayout(this);
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 102; // 1.2
+                int versaoAtual = 103; // 1.3
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable(){ public void run(){
                     new AlertDialog.Builder(MainActivity.this)
                         .setTitle("Nova versão disponível")
-                        .setMessage("Saiu a versão " + versao + " do Stop Adedonha. Quer baixar e atualizar agora?")
+                        .setMessage("Saiu a versão " + versao + " do Games BT. Quer baixar e atualizar agora?")
                         .setPositiveButton("Atualizar", new DialogInterface.OnClickListener(){
                             public void onClick(DialogInterface d, int w){
                                 startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
 
     private void servidorBluetooth() {
         try {
-            BluetoothServerSocket server = bluetooth.listenUsingRfcommWithServiceRecord("StopAdedonha", UUID_JOGO);
+            BluetoothServerSocket server = bluetooth.listenUsingRfcommWithServiceRecord("GamesBT", UUID_JOGO);
             while (rodando && souHost) {
                 BluetoothSocket socket = server.accept();
                 if (clientes.size() >= 7) { socket.close(); continue; }
