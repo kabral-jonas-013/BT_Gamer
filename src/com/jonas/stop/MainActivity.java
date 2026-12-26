@@ -71,6 +71,41 @@ public class MainActivity extends Activity {
         verificarAtualizacao();
     }
 
+    void baixarAtualizacao(String url, String versao) {
+        try {
+            android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(android.net.Uri.parse(url));
+            req.setTitle("Games BT " + versao);
+            req.setDescription("Baixando atualização");
+            req.setMimeType("application/vnd.android.package-archive");
+            req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "games-bt-" + versao + ".apk");
+            final long idDownload = dm.enqueue(req);
+            status.setText("Baixando a atualização " + versao + ". Quando terminar, toque na notificação para instalar.");
+            registerReceiver(new BroadcastReceiver() {
+                public void onReceive(android.content.Context ctx, Intent intent) {
+                    if (intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) != idDownload) return;
+                    try {
+                        android.app.DownloadManager.Query q = new android.app.DownloadManager.Query().setFilterById(idDownload);
+                        android.database.Cursor c = dm.query(q);
+                        if (c != null && c.moveToFirst()) {
+                            String uri = c.getString(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_LOCAL_URI));
+                            Intent instalar = new Intent(Intent.ACTION_VIEW);
+                            instalar.setDataAndType(android.net.Uri.parse(uri), "application/vnd.android.package-archive");
+                            instalar.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(instalar);
+                        }
+                        if (c != null) c.close();
+                    } catch (Exception e) {
+                        status.setText("Download concluído na pasta Downloads: games-bt-" + versao + ".apk. Toque no arquivo para instalar.");
+                    }
+                }
+            }, new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+        } catch (Exception e) {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        }
+    }
+
     private void verificarAtualizacao() {
         new Thread(new Runnable(){ public void run(){
             try {
@@ -87,7 +122,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 107; // 1.7
+                int versaoAtual = 108; // 1.8
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -103,7 +138,7 @@ public class MainActivity extends Activity {
                         .setMessage("Saiu a versão " + versao + " do Games BT. Quer baixar e atualizar agora?")
                         .setPositiveButton("Atualizar", new DialogInterface.OnClickListener(){
                             public void onClick(DialogInterface d, int w){
-                                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                                baixarAtualizacao(url, versao);
                             }
                         })
                         .setNegativeButton("Agora não", null)
