@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 108; // 1.8
+                int versaoAtual = 109; // 1.9
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -326,6 +326,8 @@ public class MainActivity extends Activity {
         if ("/traco".equals(caminho)) return sala.traco(dados);
         if ("/boneco".equals(caminho)) return sala.boneco(dados);
         if ("/tiro".equals(caminho)) return sala.tiro(dados);
+        if ("/letra".equals(caminho)) return sala.letraForca(dados);
+        if ("/nextForca".equals(caminho)) return sala.proximaForca();
         return new JSONObject().put("ok", false);
     }
 
@@ -375,6 +377,18 @@ public class MainActivity extends Activity {
         Map<String, List<double[]>> bonecos = new HashMap<>();
         Map<String, List<Boolean>> bonecosVivos = new HashMap<>();
         List<JSONObject> tiros = new ArrayList<>();
+        String palavraForca = "", categoriaForca = "", vencedorForca = "";
+        Set<String> letrasChutadas = new HashSet<>();
+        Map<String,Integer> errosForca = new HashMap<>();
+        int rodadaForca = 0, rodadasForca = 5;
+        String[][] bancoPalavras = {
+            {"Animal","ELEFANTE"},{"Animal","GIRAFA"},{"Animal","TARTARUGA"},{"Animal","BORBOLETA"},{"Animal","CACHORRO"},{"Animal","JACARE"},{"Animal","MACACO"},{"Animal","PINGUIM"},
+            {"Cidade","EUNAPOLIS"},{"Cidade","SALVADOR"},{"Cidade","BRASILIA"},{"Cidade","FORTALEZA"},{"Cidade","CURITIBA"},{"Cidade","MANAUS"},
+            {"Fruta","ABACAXI"},{"Fruta","MORANGO"},{"Fruta","MELANCIA"},{"Fruta","LARANJA"},{"Fruta","BANANA"},{"Fruta","MARACUJA"},
+            {"Objeto","CELULAR"},{"Objeto","BICICLETA"},{"Objeto","GUITARRA"},{"Objeto","COMPUTADOR"},{"Objeto","TELEVISAO"},{"Objeto","GELADEIRA"},
+            {"Profissao","ENGENHEIRO"},{"Profissao","PROFESSOR"},{"Profissao","BOMBEIRO"},{"Profissao","MOTORISTA"},{"Profissao","PEDREIRO"},
+            {"Natureza","FLORESTA"},{"Natureza","MONTANHA"},{"Natureza","CACHOEIRA"},{"Natureza","OCEANO"},{"Natureza","ARCOIRIS"}
+        };
         List<String> categorias = Arrays.asList("Nome","Cidade","Animal","Fruta","Cor","Objeto","Profissão");
         LinkedHashMap<String, Jogador> jogadores = new LinkedHashMap<>();
         int tempo = 60, rodadas = 5, rodada = 0, pu = 10, pr = 5;
@@ -409,6 +423,16 @@ public class MainActivity extends Activity {
                 int ci2 = 0;
                 for (Jogador j : jogadores.values()) { j.pontos = 0; j.cor = cores2.get(ci2++ % cores2.size()); bonecos.put(j.id, new ArrayList<>()); bonecosVivos.put(j.id, new ArrayList<>()); }
                 fase = "dobraPos";
+                return ok();
+            }
+            if (jogoAtual.equals("forca")) {
+                rodadasForca = Math.max(1, Math.min(20, d.optInt("rodadasForca", 5)));
+                rodadaForca = 0;
+                String[] paleta3 = {"#a855f7","#22c55e","#f59e0b","#38bdf8"};
+                List<String> cores3 = new ArrayList<>(Arrays.asList(paleta3)); Collections.shuffle(cores3);
+                int ci3 = 0;
+                for (Jogador j : jogadores.values()) { j.pontos = 0; j.cor = cores3.get(ci3++ % cores3.size()); }
+                novaRodadaForca();
                 return ok();
             }
             if (jogoAtual.equals("ponto")) {
@@ -519,6 +543,58 @@ public class MainActivity extends Activity {
             for (Jogador j : ordem) if (vivo(j.id)) vivosCount++;
             if (vivosCount <= 1) { fase = "dobraFim"; return ok(); }
             do { vezIdx = (vezIdx + 1) % ordem.size(); } while (!vivo(ordem.get(vezIdx).id));
+            return ok();
+        }
+
+        void novaRodadaForca() {
+            rodadaForca++;
+            String[] sorteada = bancoPalavras[new Random().nextInt(bancoPalavras.length)];
+            categoriaForca = sorteada[0]; palavraForca = sorteada[1];
+            letrasChutadas.clear(); errosForca.clear(); vencedorForca = "";
+            for (Jogador j : jogadores.values()) errosForca.put(j.id, 0);
+            vezIdx = 0; fase = "forca";
+        }
+
+        boolean palavraCompleta() {
+            for (char c : palavraForca.toCharArray()) if (!letrasChutadas.contains(String.valueOf(c))) return false;
+            return true;
+        }
+
+        synchronized JSONObject letraForca(JSONObject d) throws Exception {
+            if (!fase.equals("forca")) return ok();
+            List<Jogador> ordem = new ArrayList<>(jogadores.values());
+            if (ordem.size() > 4) ordem = ordem.subList(0, 4);
+            Jogador atual = ordem.get(vezIdx % ordem.size());
+            if (!atual.id.equals(d.optString("id"))) return ok();
+            String letraChute = d.optString("letra", "").toUpperCase(Locale.ROOT);
+            if (letraChute.length() != 1 || letrasChutadas.contains(letraChute)) return ok();
+            letrasChutadas.add(letraChute);
+            int ocorrencias = 0;
+            for (char c : palavraForca.toCharArray()) if (String.valueOf(c).equals(letraChute)) ocorrencias++;
+            if (ocorrencias > 0) {
+                atual.pontos += ocorrencias;
+                if (palavraCompleta()) {
+                    atual.pontos += 5; vencedorForca = atual.nome;
+                    fase = rodadaForca >= rodadasForca ? "forcaFim" : "forcaRodadaFim";
+                    return ok();
+                }
+            } else {
+                errosForca.put(atual.id, errosForca.getOrDefault(atual.id, 0) + 1);
+                boolean todosFora = true;
+                for (Jogador j : ordem) if (errosForca.getOrDefault(j.id, 0) < 6) todosFora = false;
+                if (todosFora) {
+                    vencedorForca = "";
+                    fase = rodadaForca >= rodadasForca ? "forcaFim" : "forcaRodadaFim";
+                    return ok();
+                }
+            }
+            do { vezIdx = (vezIdx + 1) % ordem.size(); }
+            while (errosForca.getOrDefault(ordem.get(vezIdx).id, 0) >= 6);
+            return ok();
+        }
+
+        synchronized JSONObject proximaForca() throws Exception {
+            if (fase.equals("forcaRodadaFim")) novaRodadaForca();
             return ok();
         }
 
@@ -707,6 +783,21 @@ public class MainActivity extends Activity {
             List<Jogador> ordem2 = new ArrayList<>(jogadores.values());
             db.put("vez", ordem2.isEmpty() ? "" : ordem2.get(vezIdx % ordem2.size()).id);
             e.put("dobra", db);
+            JSONObject fc = new JSONObject();
+            fc.put("categoria", categoriaForca); fc.put("rodada", rodadaForca); fc.put("rodadas", rodadasForca);
+            fc.put("vencedor", vencedorForca);
+            fc.put("chutadas", new JSONArray(letrasChutadas));
+            JSONObject erros = new JSONObject();
+            for (Map.Entry<String,Integer> en : errosForca.entrySet()) erros.put(en.getKey(), en.getValue());
+            fc.put("erros", erros);
+            boolean revelar = fase.equals("forcaRodadaFim") || fase.equals("forcaFim");
+            StringBuilder mascara = new StringBuilder();
+            for (char c : palavraForca.toCharArray())
+                mascara.append(revelar || letrasChutadas.contains(String.valueOf(c)) ? c : '_');
+            fc.put("palavra", mascara.toString());
+            List<Jogador> ordem3 = new ArrayList<>(jogadores.values());
+            fc.put("vez", ordem3.isEmpty() ? "" : ordem3.get(vezIdx % Math.min(4, ordem3.size())).id);
+            e.put("forca", fc);
             return e;
         }
 
