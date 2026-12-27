@@ -52,7 +52,7 @@ class Sala {
         String id = d.optString("id");
         jogadores.remove(id);
         confirmados.remove(id); prontos.remove(id); julgamentos.remove(id); errosForca.remove(id);
-        if (jogadores.isEmpty()) { fase = "aguardando"; rodada = 0; }
+        if (jogadores.isEmpty()) { fase = "aguardando"; rodada = 0; tabuleiro = null; }
         return ok();
     }
 
@@ -312,7 +312,7 @@ class Sala {
     }
 
     synchronized JSONObject reiniciar() throws Exception {
-        fase = "aguardando"; rodada = 0; motivo = ""; stopPor = ""; categoriaAtual = 0; julgamentos.clear(); confirmados.clear(); prontos.clear(); letrasUsadas.clear();
+        fase = "aguardando"; rodada = 0; motivo = ""; stopPor = ""; categoriaAtual = 0; tabuleiro = null; julgamentos.clear(); confirmados.clear(); prontos.clear(); letrasUsadas.clear();
         for (Jogador j : jogadores.values()) { j.pontos = 0; j.respostas.clear(); j.pontosRodada.clear(); }
         return ok();
     }

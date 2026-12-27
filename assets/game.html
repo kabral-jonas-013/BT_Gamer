@@ -240,6 +240,23 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
  let titulo=e.fase==='pontoFim'?'Fim de jogo!':(minhaVez?'Sua vez: toque entre dois pontos':'Vez de '+esc(vezJog?vezJog.nome:''));
  if(e.fase==='pontoFim'&&e.jogadores.length){const top=Math.max(...e.jogadores.map(j=>j.pontos));const v=e.jogadores.filter(j=>j.pontos===top).map(j=>esc(j.nome)).join(' e ');titulo='Fim de jogo!'}
  $('ponto').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Jogo do Ponto</h2><p><b>${titulo}</b></p><div class="jogadores">${placar}</div>${svg}<p><small>${pt.passarVez?'Passar vez quando fizer ponto: ligado.':'Quem fecha quadrado joga de novo.'}</small></p>`}
+
+let casaSelecionada='';
+async function tocarCasa(casa){if(!casaSelecionada){casaSelecionada=casa;render();return}
+ const de=casaSelecionada;casaSelecionada='';await api('/xadrez',{id:meuId,de:de,para:casa});atualizar()}
+function renderXadrez(e){const xz=e.xadrez||{fen:'8/8/8/8/8/8/8/8',vezBrancas:true,resultado:'',xeque:false};
+ const simbolos={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+ const brancas=e.jogadores.find(j=>j.id===xz.brancasId),pretas=e.jogadores.find(j=>j.id===xz.pretasId);
+ const solo=xz.brancasId&&xz.brancasId===xz.pretasId;
+ const minhaVez=e.fase==='xadrez'&&(solo?meuId===xz.brancasId:(xz.vezBrancas?meuId===xz.brancasId:meuId===xz.pretasId));
+ let titulo='';
+ if(e.fase==='xadrezFim')titulo=xz.resultado||'Fim de jogo!';
+ else titulo=(xz.vezBrancas?'Vez das brancas':'Vez das pretas')+(xz.xeque?' · Xeque!':'')+(minhaVez?' · toque na peça e na casa de destino':'');
+ const linhas=xz.fen.split('/');let casas='';
+ for(let r=0;r<8;r++){let c=0;for(const ch of (linhas[r]||'8')){if(/\d/.test(ch)){for(let k=0;k<+ch;k++){casas+=casaHtml(r,c,'');c++}}else{casas+=casaHtml(r,c,simbolos[ch]||'');c++}}}
+ function casaHtml(r,c,peca){const nome='ABCDEFGH'[c]+(8-r);const clara=(r+c)%2===0;const sel=casaSelecionada===nome;
+  return `<button onclick="tocarCasa('${nome}')" ${minhaVez?'':'disabled'} style="aspect-ratio:1;border:none;padding:0;font-size:clamp(24px,9vw,42px);line-height:1;background:${sel?'#ff6b00':(clara?'#f0d9b5':'#b58863')};color:${peca&&peca.charCodeAt(0)>9817?'#111':'#fff'};text-shadow:0 1px 2px rgba(0,0,0,.55);cursor:${minhaVez?'pointer':'default'}">${peca}</button>`}
+ $('xadrez').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Xadrez</h2><p>${esc(brancas?brancas.nome:'Brancas')} (brancas) × ${esc(solo?'você dos dois lados':(pretas?pretas.nome:'Pretas'))}${solo?'':' (pretas)'}</p><p><b>${titulo}</b></p><div style="display:grid;grid-template-columns:repeat(8,1fr);max-width:520px;margin:auto;border-radius:10px;overflow:hidden">${casas}</div>`}
 function render(){const e=estado;if(!e)return;
  if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
   const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca','xadrez','xadrezFim','pontoFim','forcaFim','forcaRodadaFim'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
