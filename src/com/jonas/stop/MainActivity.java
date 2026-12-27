@@ -126,8 +126,9 @@ public class MainActivity extends Activity {
                 String[] partes = tag.split("\\.");
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
-                int versaoNova = maior * 100 + menor;
-                int versaoAtual = 300; // 3.0.0
+                int correcao = partes.length > 2 ? Integer.parseInt(partes[2]) : 0;
+                int versaoNova = maior * 10000 + menor * 100 + correcao;
+                int versaoAtual = 30100; // 3.1.0
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
