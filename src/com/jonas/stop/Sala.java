@@ -116,6 +116,22 @@ class Sala {
         return ok();
     }
 
+    String fenManual() {
+        StringBuilder sb = new StringBuilder();
+        for (int rank = 8; rank >= 1; rank--) {
+            int vazias = 0;
+            for (char file = 'A'; file <= 'H'; file++) {
+                Piece peca = tabuleiro.getPiece(Square.valueOf("" + file + rank));
+                if (peca == Piece.NONE) { vazias++; continue; }
+                if (vazias > 0) { sb.append(vazias); vazias = 0; }
+                sb.append(peca.getFenSymbol());
+            }
+            if (vazias > 0) sb.append(vazias);
+            if (rank > 1) sb.append('/');
+        }
+        return sb.toString();
+    }
+
     synchronized JSONObject moverXadrez(JSONObject d) throws Exception {
         if (!fase.equals("xadrez") || tabuleiro == null) return ok();
         String id = d.optString("id");
@@ -426,15 +442,15 @@ class Sala {
         e.put("confirmadosIds", new JSONArray(confirmados));
         e.put("prontosIds", new JSONArray(prontos));
         e.put("categorias", new JSONArray(categorias));
-        if (tabuleiro != null) {
+        if (tabuleiro != null) { try {
             JSONObject xz = new JSONObject();
-            xz.put("fen", tabuleiro.getFen());
+            xz.put("fen", fenManual());
             xz.put("vezBrancas", tabuleiro.getSideToMove() == Side.WHITE);
             xz.put("brancasId", brancasId); xz.put("pretasId", pretasId);
             xz.put("resultado", resultadoXadrez);
             xz.put("xeque", tabuleiro.isKingAttacked());
             e.put("xadrez", xz);
-        }
+        } catch (Throwable ignored) {} }
         JSONArray js = new JSONArray();
         for (Jogador j : jogadores.values()) {
             JSONObject o = new JSONObject();
