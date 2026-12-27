@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 206; // 2.6
+                int versaoAtual = 207; // 2.7
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -319,6 +319,7 @@ public class MainActivity extends Activity {
         if ("/letra".equals(caminho)) return sala.letraForca(dados);
         if ("/nextForca".equals(caminho)) return sala.proximaForca();
         if ("/sair".equals(caminho)) return sala.sair(dados);
+        if ("/xadrez".equals(caminho)) return sala.moverXadrez(dados);
         return new JSONObject().put("ok", false);
     }
 

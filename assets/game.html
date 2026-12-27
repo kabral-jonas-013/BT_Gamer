@@ -83,6 +83,12 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 @keyframes barGrow{to{transform:scaleX(1)}}
 .pts{font-weight:800;z-index:1;white-space:nowrap}.rank-card.winner .pts{color:var(--ok)}
 .status-badge{font-size:12px;font-weight:700;color:var(--ok);background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.35);padding:6px 11px;border-radius:999px}
+
+.tabuleiro{display:grid;grid-template-columns:repeat(8,1fr);width:min(420px,100%);margin:14px auto;border:2px solid var(--border);border-radius:12px;overflow:hidden}
+.casa{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,8vw,40px);cursor:pointer;user-select:none}
+.casa.clara{background:#e8dcc8}.casa.escura{background:#8a6d4b}
+.casa.selecionada{outline:3px solid var(--accent);outline-offset:-3px}
+.peca-branca{color:#fff;text-shadow:0 1px 2px #000}.peca-preta{color:#111;text-shadow:0 1px 1px rgba(255,255,255,.35)}
 </style></head><body><main>
 <header class="header"><div><h1>Games BT</h1><div class="sub">Jogos locais sem Wi-Fi ou internet</div></div><span class="bt-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Bluetooth</span></header><div class="sub" id="info">Conectando à sala…</div>
 <section class="actions" id="acoesSala"><button onclick="criarSalaHtml()">Criar sala</button><button class="sec" onclick="procurarSalasHtml()">Entrar em sala</button></section>
@@ -94,6 +100,7 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 <button class="game-card" data-jogo="stop" onclick="escolherJogo('stop')"><div class="game-icon">A</div><div style="flex:1"><div class="game-top"><span class="game-title">Stop / Adedonha</span><span class="game-meta">Até 8</span></div><p class="game-desc">Até 8 celulares conectados via Bluetooth.</p></div></button>
 <button class="game-card" data-jogo="ponto" onclick="escolherJogo('ponto')"><div class="game-icon">⊞</div><div style="flex:1"><div class="game-top"><span class="game-title">Jogo do Ponto</span><span class="game-meta">2+ jogadores</span></div><p class="game-desc">Feche quadrados e marque sua inicial.</p></div></button>
 <button class="game-card" data-jogo="forca" onclick="escolherJogo('forca')"><div class="game-icon">?</div><div style="flex:1"><div class="game-top"><span class="game-title">Jogo da Forca</span><span class="game-meta">Até 4</span></div><p class="game-desc">Palavra sorteada pelo app, um boneco por jogador.</p></div></button>
+<button class="game-card" data-jogo="xadrez" onclick="escolherJogo('xadrez')"><div class="game-icon">♞</div><div style="flex:1"><div class="game-top"><span class="game-title">Xadrez</span><span class="game-meta">2 jogadores</span></div><p class="game-desc">Regras completas com a chesslib, um celular contra o outro.</p></div></button>
 <p><small>Novos jogos entram aqui reaproveitando a mesma sala Bluetooth.</small></p></section><section class="card" id="entrada" hidden><button class="sec" onclick="voltarEscolha()">Voltar para escolher o jogo</button><h2 id="tituloJogo">Stop / Adedonha</h2><h3>Jogadores na sala</h3><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
 <div id="configHost" hidden><h2>Configuração do anfitrião</h2><div id="configStop">
 <label>Categorias, uma por linha<textarea id="categorias" rows="7" style="width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px">Nome
@@ -115,7 +122,7 @@ Profissão</textarea></label>
 <div class="top"><div>Rodada <b id="rodada"></b> · Letra<div class="letra" id="letra">?</div></div><div>Tempo<div class="tempo" id="tempo">60</div></div></div>
 <form id="form"></form><button class="stop" id="stop">STOP!</button><div id="resultado"></div>
 <div id="acoesHost" hidden style="margin-top:14px"><button id="proxima">Próxima rodada</button> <button class="sec" id="reiniciar">Reiniciar partida</button></div></section>
-<section class="card" id="ponto" hidden></section><section class="card" id="dobra" hidden></section><section class="card" id="forca" hidden></section><section class="card" id="julgamento" hidden></section>
+<section class="card" id="ponto" hidden></section><section class="card" id="dobra" hidden></section><section class="card" id="forca" hidden></section><section class="card" id="xadrez" hidden></section><section class="card" id="julgamento" hidden></section>
 <section class="card" id="ranking" hidden></section>
 </main><div class="toast" id="toast"></div><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="slot-frame" id="slotFrame"><div class="center-line"></div><div class="pointer pointer-left"></div><div class="pointer pointer-right"></div><div class="reel" id="reel"></div></div><div class="sub" id="roletaResultado">Sorteando...</div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
 <script>
@@ -179,8 +186,8 @@ function renderDobra(e){const db=e.dobra,meu=e.jogadores.find(j=>j.id===meuId);
  svg+='</svg>';
  const placar=e.jogadores.map(j=>`<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${j.cor||'#a855f7'};margin-right:6px"></i>${esc(j.nome)} · ${vivosDe(j.id)} bonecos</span>`).join('');
  let titulo='',extra='';
- if(e.fase==='forca'||e.fase==='forcaRodadaFim'||e.fase==='forcaFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=false;renderForca(e);return}
- $('forca').hidden=true;
+ if(e.fase==='forca'||e.fase==='forcaRodadaFim'||e.fase==='forcaFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=false;renderForca(e);return}
+ $('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=true;
  if(e.fase==='dobraPos'){const faltam=db.qtd-(db.bonecos[meuId]||[]).length;
   titulo=faltam>0?`Toque no seu lado para posicionar seus bonecos. Faltam ${faltam}.`:'Bonecos posicionados. Aguardando os outros jogadores.'}
  else if(e.fase==='dobraFim'){const v=e.jogadores.find(j=>vivosDe(j.id)>0);titulo='Fim de jogo! Venceu: '+(v?esc(v.nome):'ninguém')}
@@ -234,8 +241,8 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
  if(e.fase==='pontoFim'&&e.jogadores.length){const top=Math.max(...e.jogadores.map(j=>j.pontos));const v=e.jogadores.filter(j=>j.pontos===top).map(j=>esc(j.nome)).join(' e ');titulo='Fim de jogo!'}
  $('ponto').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Jogo do Ponto</h2><p><b>${titulo}</b></p><div class="jogadores">${placar}</div>${svg}<p><small>${pt.passarVez?'Passar vez quando fizer ponto: ligado.':'Quem fecha quadrado joga de novo.'}</small></p>`}
 function render(){const e=estado;if(!e)return;
- if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
-  const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca','pontoFim','forcaFim','forcaRodadaFim'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
+ if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
+  const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca','xadrez','xadrezFim','pontoFim','forcaFim','forcaRodadaFim'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
   $('acoesPartida').hidden=!emPartida;if(emPartida&&!naTelaInicial)$('acoesSala').hidden=true;
   $('info').textContent=emPartida?'Partida em andamento. Toque em Retomar partida para voltar ao seu lugar.':'Escolha um jogo para começar.';
   return}
@@ -256,8 +263,8 @@ function render(){const e=estado;if(!e)return;
  if(e.fase==='stop')$('stopQuem').textContent=e.stopPor||'timer';
  if(e.fase==='aguardando'){$('info').textContent=host?'Sala criada. Aguardando jogadores e início da partida.':'Sala encontrada. Entre com seu nome e aguarde o anfitrião.';$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;if($('entrada').hidden&&$('hub').hidden)$('hub').hidden=false;return}
  $('entrada').hidden=true;$('hub').hidden=true;
- if(e.fase==='forca'||e.fase==='forcaRodadaFim'||e.fase==='forcaFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=false;renderForca(e);return}
- $('forca').hidden=true;
+ if(e.fase==='forca'||e.fase==='forcaRodadaFim'||e.fase==='forcaFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=false;renderForca(e);return}
+ $('xadrez').hidden=!(e.fase==='xadrez'||e.fase==='xadrezFim');if(e.fase==='xadrez'||e.fase==='xadrezFim')renderXadrez(e);$('forca').hidden=true;
  if(e.fase==='dobraPos'||e.fase==='dobra'||e.fase==='dobraFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=false;renderDobra(e);return}
  $('dobra').hidden=true;
  if(e.fase==='ponto'||e.fase==='pontoFim'){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=false;renderPonto(e);return}

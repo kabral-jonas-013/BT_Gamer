@@ -4,10 +4,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.Normalizer;
 import java.util.*;
+import com.github.bhlangonijr.chesslib.*;
+import com.github.bhlangonijr.chesslib.move.*;
+import com.github.bhlangonijr.chesslib.move.MoveGenerator;
 
 // Sala do Games BT: jogadores, fase da partida e regras de cada jogo do hub.
 // Cada jogo tem seu bloco de estado e metodos proprios, reaproveitando a mesma sala.
 class Sala {
+    com.github.bhlangonijr.chesslib.Board tabuleiro = null; String brancasId = "", pretasId = "", resultadoXadrez = "";
     String fase = "aguardando", letra = "?", motivo = "", stopPor = "", jogoAtual = "stop";
     int pontoX = 6, pontoY = 6, vezIdx = 0; boolean passarVezPonto = false;
     Map<String,String> linhasH = new HashMap<>(), linhasV = new HashMap<>();
@@ -64,6 +68,16 @@ class Sala {
             fase = "dobraPos";
             return ok();
         }
+        if (jogoAtual.equals("xadrez")) {
+            tabuleiro = new com.github.bhlangonijr.chesslib.Board();
+            resultadoXadrez = "";
+            List<Jogador> lista = new ArrayList<>(jogadores.values());
+            brancasId = lista.isEmpty() ? "" : lista.get(0).id;
+            pretasId = lista.size() > 1 ? lista.get(1).id : "";
+            for (Jogador j : jogadores.values()) j.pontos = 0;
+            fase = "xadrez";
+            return ok();
+        }
         if (jogoAtual.equals("forca")) {
             rodadasForca = Math.max(1, Math.min(20, d.optInt("rodadasForca", 5)));
             rodadaForca = 0;
@@ -99,6 +113,30 @@ class Sala {
         rodada = 0; letrasUsadas.clear();
         for (Jogador j : jogadores.values()) j.pontos = 0;
         novaRodada();
+        return ok();
+    }
+
+    synchronized JSONObject moverXadrez(JSONObject d) throws Exception {
+        if (!fase.equals("xadrez") || tabuleiro == null) return ok();
+        String id = d.optString("id");
+        boolean vezBrancas = tabuleiro.getSideToMove() == Side.WHITE;
+        if (vezBrancas && !id.equals(brancasId)) return ok();
+        if (!vezBrancas && !id.equals(pretasId) && !pretasId.isEmpty()) return ok();
+        try {
+            Square de = Square.valueOf(d.optString("de").toUpperCase());
+            Square para = Square.valueOf(d.optString("para").toUpperCase());
+            Piece peca = tabuleiro.getPiece(de);
+            Piece promocao = Piece.NONE;
+            if (peca == Piece.WHITE_PAWN && para.getRank() == Rank.RANK_8) promocao = Piece.WHITE_QUEEN;
+            if (peca == Piece.BLACK_PAWN && para.getRank() == Rank.RANK_1) promocao = Piece.BLACK_QUEEN;
+            Move movimento = new Move(de, para, promocao);
+            boolean legal = false;
+            for (Move m : MoveGenerator.generateLegalMoves(tabuleiro)) if (m.equals(movimento)) { legal = true; break; }
+            if (!legal) return ok();
+            tabuleiro.doMove(movimento);
+            if (tabuleiro.isMated()) { resultadoXadrez = vezBrancas ? "Xeque-mate! Brancas vencem." : "Xeque-mate! Pretas vencem."; fase = "xadrezFim"; }
+            else if (tabuleiro.isStaleMate() || tabuleiro.isDraw()) { resultadoXadrez = "Empate."; fase = "xadrezFim"; }
+        } catch (Exception ignored) {}
         return ok();
     }
 
@@ -388,6 +426,15 @@ class Sala {
         e.put("confirmadosIds", new JSONArray(confirmados));
         e.put("prontosIds", new JSONArray(prontos));
         e.put("categorias", new JSONArray(categorias));
+        if (tabuleiro != null) {
+            JSONObject xz = new JSONObject();
+            xz.put("fen", tabuleiro.getFen());
+            xz.put("vezBrancas", tabuleiro.getSideToMove() == Side.WHITE);
+            xz.put("brancasId", brancasId); xz.put("pretasId", pretasId);
+            xz.put("resultado", resultadoXadrez);
+            xz.put("xeque", tabuleiro.isKingAttacked());
+            e.put("xadrez", xz);
+        }
         JSONArray js = new JSONArray();
         for (Jogador j : jogadores.values()) {
             JSONObject o = new JSONObject();
