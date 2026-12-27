@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         pedirPermissoes();
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setBackgroundColor(0xFF101018);
+        raiz.setBackgroundColor(0xFF0B0B0F);
         status = new TextView(this);
         status.setText("Games BT: hub de jogos por Bluetooth. crie a sala neste celular ou entre na sala de outro. Sem Wi-Fi e sem internet.");
         status.setPadding(24, 16, 24, 8); status.setTextSize(16); status.setTextColor(0xFFFFFFFF);
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         Button criar = new Button(this); criar.setText("Criar sala Bluetooth");
         Button entrar = new Button(this); entrar.setText("Entrar em sala Bluetooth");
         for (Button botao : new Button[]{criar, entrar}) {
-            botao.setBackgroundColor(0xFFA855F7); botao.setTextColor(0xFFFFFFFF); botao.setTextSize(16);
+            botao.setBackgroundColor(0xFFFF6B00); botao.setTextColor(0xFF0B0B0F); botao.setTextSize(16);
         }
         botoes.addView(criar, new LinearLayout.LayoutParams(0, -2, 1));
         botoes.addView(entrar, new LinearLayout.LayoutParams(0, -2, 1));
@@ -126,7 +126,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 200; // 2.0
+                int versaoAtual = 201; // 2.1
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -332,6 +332,7 @@ public class MainActivity extends Activity {
         if ("/tiro".equals(caminho)) return sala.tiro(dados);
         if ("/letra".equals(caminho)) return sala.letraForca(dados);
         if ("/nextForca".equals(caminho)) return sala.proximaForca();
+        if ("/sair".equals(caminho)) return sala.sair(dados);
         return new JSONObject().put("ok", false);
     }
 

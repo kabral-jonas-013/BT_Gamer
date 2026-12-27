@@ -44,6 +44,14 @@ class Sala {
         return new JSONObject().put("ok", true).put("id", id);
     }
 
+    synchronized JSONObject sair(JSONObject d) throws Exception {
+        String id = d.optString("id");
+        jogadores.remove(id);
+        confirmados.remove(id); prontos.remove(id); julgamentos.remove(id); errosForca.remove(id);
+        if (jogadores.isEmpty()) { fase = "aguardando"; rodada = 0; }
+        return ok();
+    }
+
     synchronized JSONObject iniciar(JSONObject d) throws Exception {
         jogoAtual = d.optString("jogo", "stop");
         if (jogoAtual.equals("dobra")) {

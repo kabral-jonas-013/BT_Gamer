@@ -9,9 +9,50 @@ button{transition:transform .12s ease}button:active{transform:scale(.96)}
 .parteBoneco{animation:desenhar .45s ease}
 .cassino{width:150px;height:190px;overflow:hidden;border:4px solid #a855f7;border-radius:18px;background:#1b1b28;position:relative}
 .cassino .faixa{position:absolute;left:0;right:0;top:0}
-.cassino .celula{height:190px;display:flex;align-items:center;justify-content:center;font-size:130px;font-weight:900;color:#c084fc}.chave{position:relative;display:inline-block;width:60px;height:34px;flex:none}.chave input{opacity:0;width:0;height:0}.chave .trilho{position:absolute;inset:0;background:#3b3b55;border-radius:999px;transition:.2s;cursor:pointer}.chave .trilho:before{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}.chave input:checked+.trilho{background:#a855f7}.chave input:checked+.trilho:before{transform:translateX(26px)}</style></head><body><main>
-<h1>Games BT</h1><div class="sub">Hub de jogos simples via Bluetooth</div><div class="sub" id="info">Conectando à sala…</div>
-<section class="card" id="hub"><button id="retomar" class="confirmar" hidden onclick="retomarPartida()">Retomar partida</button><h2>Escolha o jogo</h2><button class="sugestao atribuir" onclick="escolherJogo('stop')"><div class="autor">Disponível</div><div class="palavra">Stop / Adedonha</div><div class="voto">Até 8 celulares, sem Wi-Fi</div></button><button class="sugestao" onclick="escolherJogo('ponto')"><div class="autor">Disponível</div><div class="palavra">Jogo do Ponto</div><div class="voto">Feche quadrados e marque sua inicial</div></button><button class="sugestao" onclick="escolherJogo('forca')"><div class="autor">Disponível · até 4 jogadores</div><div class="palavra">Jogo da Forca</div><div class="voto">Palavra sorteada pelo app, um boneco para cada jogador</div></button><p><small>Novos jogos entram aqui reaproveitando a mesma sala Bluetooth.</small></p></section><section class="card" id="entrada" hidden><button class="sec" onclick="voltarEscolha()">Voltar para escolher o jogo</button><h2 id="tituloJogo">Stop / Adedonha</h2><h3>Jogadores na sala</h3><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
+.cassino .celula{height:190px;display:flex;align-items:center;justify-content:center;font-size:130px;font-weight:900;color:#c084fc}.chave{position:relative;display:inline-block;width:60px;height:34px;flex:none}.chave input{opacity:0;width:0;height:0}.chave .trilho{position:absolute;inset:0;background:#3b3b55;border-radius:999px;transition:.2s;cursor:pointer}.chave .trilho:before{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}.chave input:checked+.trilho{background:#a855f7}.chave input:checked+.trilho:before{transform:translateX(26px)}
+:root{--bg:#0b0b0f;--surface:#15151d;--surface-hover:#1d1d28;--border:#2a2a38;--text:#f5f5f7;--muted:#9a9ab0;--accent:#ff6b00;--accent-soft:rgba(255,107,0,.14);--ok:#22c55e}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:520px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+button{background:var(--accent);color:#0b0b0f;border-radius:14px}
+.sec{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+input,textarea{background:#101018!important;border:1.5px solid var(--border)!important;color:var(--text)!important}
+.letra,.cassino .celula{color:var(--accent)}
+.cassino{border-color:var(--accent);background:var(--surface)}
+.sugestao{background:var(--surface-hover);color:var(--text)}
+.sugestao .autor{color:var(--accent)}
+.jogadores span{background:var(--surface-hover);border:1px solid var(--border)}
+.chave input:checked+.trilho{background:var(--accent)}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bt-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--border);padding:7px 12px;border-radius:999px}
+.bt-badge svg{width:13px;height:13px;stroke:var(--accent)}
+.lobby-status{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.65);animation:pulse 1.8s infinite;flex:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.65)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.player-count{font-size:13px;font-weight:700;color:var(--ok);background:rgba(34,197,94,.12);padding:6px 12px;border-radius:999px;border:1px solid rgba(34,197,94,.25);white-space:nowrap}
+.section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.game-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:16px;display:flex;gap:14px;width:100%;text-align:left;color:var(--text);margin-top:12px}
+.game-card:active{transform:scale(.985)}
+.game-icon{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;flex:none;color:var(--text)}
+.game-card.selected{border-color:var(--accent);background:var(--accent-soft)}
+.game-card.selected .game-icon{background:var(--accent);color:#0b0b0f}
+.game-title{font-size:17px;font-weight:700}
+.game-meta{font-size:12px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.06);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.game-card.selected .game-meta{background:var(--accent);color:#0b0b0f}
+.game-desc{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.4;font-weight:400}
+.game-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1e1e2a;color:var(--text);border:1px solid var(--border);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.acoesPartida{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head><body><main>
+<header class="header"><div><h1>Games BT</h1><div class="sub">Jogos locais sem Wi-Fi ou internet</div></div><span class="bt-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Bluetooth</span></header><div class="sub" id="info">Conectando à sala…</div>
+<div class="lobby-status"><div style="display:flex;align-items:center;gap:12px"><span class="pulse-dot"></span><div><strong id="statusTitulo">Sala</strong><div class="sub" id="statusSub">Aguardando jogadores...</div></div></div><span class="player-count" id="playerCount">0 / 8</span></div>
+<section id="hub"><div class="acoesPartida" id="acoesPartida" hidden><button id="retomar" onclick="retomarPartida()">Retomar partida</button><button id="sair" class="sec" onclick="sairPartida()">Sair da partida</button></div>
+<h2 class="section-title" style="margin-top:20px">Escolha o jogo</h2>
+<button class="game-card" data-jogo="stop" onclick="escolherJogo('stop')"><div class="game-icon">A</div><div style="flex:1"><div class="game-top"><span class="game-title">Stop / Adedonha</span><span class="game-meta">Até 8</span></div><p class="game-desc">Até 8 celulares conectados via Bluetooth.</p></div></button>
+<button class="game-card" data-jogo="ponto" onclick="escolherJogo('ponto')"><div class="game-icon">⊞</div><div style="flex:1"><div class="game-top"><span class="game-title">Jogo do Ponto</span><span class="game-meta">2+ jogadores</span></div><p class="game-desc">Feche quadrados e marque sua inicial.</p></div></button>
+<button class="game-card" data-jogo="forca" onclick="escolherJogo('forca')"><div class="game-icon">?</div><div style="flex:1"><div class="game-top"><span class="game-title">Jogo da Forca</span><span class="game-meta">Até 4</span></div><p class="game-desc">Palavra sorteada pelo app, um boneco por jogador.</p></div></button>
+<p><small>Novos jogos entram aqui reaproveitando a mesma sala Bluetooth.</small></p></section><section class="card" id="entrada" hidden><button class="sec" onclick="voltarEscolha()">Voltar para escolher o jogo</button><h2 id="tituloJogo">Stop / Adedonha</h2><h3>Jogadores na sala</h3><div class="jogadores" id="jogadoresEntrada"><span>Ninguém entrou ainda</span></div><label>Seu nome<input id="nome" placeholder="Digite seu nome" autocomplete="off"></label><button id="entrar">Entrar na sala</button>
 <div id="configHost" hidden><h2>Configuração do anfitrião</h2><div id="configStop">
 <label>Categorias, uma por linha<textarea id="categorias" rows="7" style="width:100%;padding:13px;border-radius:10px;border:2px solid #33334a;background:#12121c;color:#fff;font-size:17px">Nome
 Cidade
@@ -34,11 +75,12 @@ Profissão</textarea></label>
 <div id="acoesHost" hidden style="margin-top:14px"><button id="proxima">Próxima rodada</button> <button class="sec" id="reiniciar">Reiniciar partida</button></div></section>
 <section class="card" id="ponto" hidden></section><section class="card" id="dobra" hidden></section><section class="card" id="forca" hidden></section><section class="card" id="julgamento" hidden></section>
 <section class="card" id="ranking" hidden></section>
-</main><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="cassino"><div class="faixa" id="faixaRoleta"></div></div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
+</main><div class="toast" id="toast"></div><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="cassino"><div class="faixa" id="faixaRoleta"></div></div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
 <script>
 const params=new URLSearchParams(location.search), host=params.get('host')==='1';
 let meuId=localStorage.getItem('stop-id')||'', naTelaInicial=false, estado=null, rodadaMontada=0, enviando=false, jogoEscolhido='stop';
-function escolherJogo(j){jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
+function escolherJogo(j){document.querySelectorAll('.game-card').forEach(c=>c.classList.toggle('selected',c.dataset.jogo===j));jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
 function voltarEscolha(){$('entrada').hidden=true;$('hub').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
 const $=id=>document.getElementById(id);
 async function api(caminho,dados){if(window.AndroidBridge){const txt=window.AndroidBridge.acao(caminho,JSON.stringify(dados||{}));return JSON.parse(txt||'{}')}const r=await fetch(caminho,{method:dados?'POST':'GET',headers:{'Content-Type':'application/json'},body:dados?JSON.stringify(dados):undefined});return r.json()}
@@ -56,6 +98,7 @@ async function julgar(alvo,atual){const proximo=atual===undefined?true:!atual;aw
 function pesquisarSugestao(sugestao,categoria){const q=sugestao+' é um(a) '+categoria;if(window.AndroidBridge&&window.AndroidBridge.pesquisar)window.AndroidBridge.pesquisar(q);else window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
 async function confirmarCategoria(){await api('/confirm',{id:meuId});atualizar()}
 function voltarInicio(){naTelaInicial=true;render();window.scrollTo({top:0,behavior:'smooth'})}
+async function sairPartida(){await api('/sair',{id:meuId});meuId='';localStorage.removeItem('stop-id');naTelaInicial=false;toast('Você saiu da partida.');atualizar()}
 function retomarPartida(){naTelaInicial=false;render();window.scrollTo({top:0,behavior:'smooth'})}
 async function chutarLetra(l){await api('/letra',{id:meuId,letra:l});atualizar()}
 async function proximaForca(){await api('/nextForca',{});atualizar()}
@@ -138,9 +181,12 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
 function render(){const e=estado;if(!e)return;
  if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
   const emPartida=e.fase!=='aguardando'&&e.jogadores.some(j=>j.id===meuId);
-  $('retomar').hidden=!emPartida;
+  $('acoesPartida').hidden=!emPartida;
   $('info').textContent=emPartida?'Partida em andamento. Toque em Retomar partida para voltar ao seu lugar.':'Escolha um jogo para começar.';
   return}
+ $('playerCount').textContent=e.jogadores.length+' / '+(e.jogo==='forca'?4:8);
+ $('statusTitulo').textContent=e.fase==='aguardando'?'Sala aberta':'Partida em andamento';
+ $('statusSub').textContent=e.jogadores.length?e.jogadores.map(j=>j.nome).join(', '):'Aguardando jogadores...';
  const lista=e.jogadores.map(j=>`<span>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('')||'<span>Ninguém entrou ainda</span>';$('jogadores').innerHTML=lista;const je=$('jogadoresEntrada');if(je)je.innerHTML=lista;
  $('overlayStop').className='overlay'+(e.fase==='stop'?' on':'');
  $('overlayRoleta').className='overlay roleta'+(e.fase==='roleta'?' on':'');
