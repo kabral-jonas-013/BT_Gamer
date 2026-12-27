@@ -44,8 +44,29 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1e1e2a;color:var(--text);border:1px solid var(--border);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .acoesPartida{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.start-btn{width:100%;padding:16px;font-size:17px;font-weight:800;border-radius:14px;background:var(--text);color:#0b0b0f;margin-top:16px}
+.slot-frame{position:relative;width:min(360px,100%);height:288px;background:var(--surface);border:2px solid var(--border);border-radius:20px;overflow:hidden;transition:border-color .35s,box-shadow .35s}
+.slot-frame.winner{border-color:var(--ok);box-shadow:0 0 28px rgba(34,197,94,.28)}
+.slot-frame:before,.slot-frame:after{content:"";position:absolute;left:0;right:0;height:92px;z-index:3;pointer-events:none}
+.slot-frame:before{top:0;background:linear-gradient(to bottom,var(--surface) 15%,transparent)}
+.slot-frame:after{bottom:0;background:linear-gradient(to top,var(--surface) 15%,transparent)}
+.center-line{position:absolute;top:50%;left:12px;right:12px;height:96px;transform:translateY(-50%);border-top:1.5px solid rgba(255,255,255,.08);border-bottom:1.5px solid rgba(255,255,255,.08);border-radius:12px;z-index:2;pointer-events:none}
+.slot-frame.winner .center-line{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.14)}
+.pointer{position:absolute;top:50%;transform:translateY(-50%);width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;z-index:4}
+.pointer-left{left:10px;border-left:12px solid var(--accent)}
+.pointer-right{right:10px;border-right:12px solid var(--accent)}
+.slot-frame.winner .pointer-left{border-left-color:var(--ok)}
+.slot-frame.winner .pointer-right{border-right-color:var(--ok)}
+.reel{display:flex;flex-direction:column;will-change:transform}
+.letter-item{height:96px;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;color:var(--muted)}
+.letter-item.selected{color:var(--ok);transform:scale(1.12)}
 </style></head><body><main>
 <header class="header"><div><h1>Games BT</h1><div class="sub">Jogos locais sem Wi-Fi ou internet</div></div><span class="bt-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Bluetooth</span></header><div class="sub" id="info">Conectando à sala…</div>
+<section class="actions"><button onclick="criarSalaHtml()">Criar sala</button><button class="sec" onclick="procurarSalasHtml()">Entrar em sala</button></section>
+<section class="card" id="aparelhos" hidden><h2>Escolha o celular anfitrião</h2><div id="listaAparelhos"></div></section>
+<section class="card" id="atualizacao" hidden><h2>Nova versão disponível</h2><p id="atualizacaoTexto"></p><div class="actions"><button onclick="baixarHtml()">Atualizar</button><button class="sec" onclick="document.getElementById('atualizacao').hidden=true">Agora não</button></div></section>
 <div class="lobby-status"><div style="display:flex;align-items:center;gap:12px"><span class="pulse-dot"></span><div><strong id="statusTitulo">Sala</strong><div class="sub" id="statusSub">Aguardando jogadores...</div></div></div><span class="player-count" id="playerCount">0 / 8</span></div>
 <section id="hub"><div class="acoesPartida" id="acoesPartida" hidden><button id="retomar" onclick="retomarPartida()">Retomar partida</button><button id="sair" class="sec" onclick="sairPartida()">Sair da partida</button></div>
 <h2 class="section-title" style="margin-top:20px">Escolha o jogo</h2>
@@ -68,17 +89,25 @@ Profissão</textarea></label>
 </div><div id="configForca" hidden><label>Rodadas<input id="rodadasForca" type="number" value="5" min="1" max="20"></label><p><small>A palavra é sorteada pelo app. Cada jogador tem seu boneco stick man visível para todos: cabeça, braço esquerdo, braço direito, tronco, perna esquerda e perna direita. Seis erros e o jogador sai da rodada. Máximo de 4 jogadores.</small></p></div><div id="configDobra" hidden><label>Bonecos de cada jogador<input id="qtdBonecos" type="number" value="6" min="3" max="10"></label><p><small>Cada um posiciona os bonecos no seu lado da folha. Na sua vez, toque no seu lado para fazer a bolinha: a folha dobra e a marca aparece espelhada no lado do adversário. As marcas ficam visíveis.</small></p></div><div id="configPonto" hidden><label><svg width="34" height="18" viewBox="0 0 34 18" style="vertical-align:middle"><line x1="4" y1="9" x2="30" y2="9" stroke="#c084fc" stroke-width="3"/><path d="M4 9 L11 4 M4 9 L11 14 M30 9 L23 4 M30 9 L23 14" stroke="#c084fc" stroke-width="3" fill="none"/></svg> Pontos na horizontal (X, até 9)<input id="pontoX" type="number" value="6" min="4" max="9"></label><label><svg width="18" height="34" viewBox="0 0 18 34" style="vertical-align:middle"><line x1="9" y1="4" x2="9" y2="30" stroke="#c084fc" stroke-width="3"/><path d="M9 4 L4 11 M9 4 L14 11 M9 30 L4 23 M9 30 L14 23" stroke="#c084fc" stroke-width="3" fill="none"/></svg> Pontos na vertical (Y, até 20)<input id="pontoY" type="number" value="6" min="4" max="20"></label>
 <label style="display:flex;align-items:center;gap:14px">Passar vez quando fizer ponto <span class="chave"><input id="passarVez" type="checkbox"><span class="trilho"></span></span></label>
 <p><small>Cada jogador faz um traço entre dois pontos por vez. Quem fecha um quadrado coloca a inicial do nome dentro dele e ganha 1 ponto.</small></p></div>
-<button id="iniciar">Iniciar partida</button></div></section>
+<button id="iniciar" class="start-btn">Iniciar partida</button></div></section>
 <section class="card" id="jogo" hidden><button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><div class="jogadores" id="jogadores"></div>
 <div class="top"><div>Rodada <b id="rodada"></b> · Letra<div class="letra" id="letra">?</div></div><div>Tempo<div class="tempo" id="tempo">60</div></div></div>
 <form id="form"></form><button class="stop" id="stop">STOP!</button><div id="resultado"></div>
 <div id="acoesHost" hidden style="margin-top:14px"><button id="proxima">Próxima rodada</button> <button class="sec" id="reiniciar">Reiniciar partida</button></div></section>
 <section class="card" id="ponto" hidden></section><section class="card" id="dobra" hidden></section><section class="card" id="forca" hidden></section><section class="card" id="julgamento" hidden></section>
 <section class="card" id="ranking" hidden></section>
-</main><div class="toast" id="toast"></div><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="cassino"><div class="faixa" id="faixaRoleta"></div></div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
+</main><div class="toast" id="toast"></div><div class="overlay roleta" id="overlayRoleta"><div class="quem">Sorteando a letra…</div><div class="slot-frame" id="slotFrame"><div class="center-line"></div><div class="pointer pointer-left"></div><div class="pointer pointer-right"></div><div class="reel" id="reel"></div></div><div class="sub" id="roletaResultado">Sorteando...</div></div><div class="overlay" id="overlayStop"><div class="quem" id="stopQuem">timer</div><div class="stopGrande">STOP</div></div>
 <script>
 const params=new URLSearchParams(location.search), host=params.get('host')==='1';
 let meuId=localStorage.getItem('stop-id')||'', naTelaInicial=false, estado=null, rodadaMontada=0, enviando=false, jogoEscolhido='stop';
+let atualizacaoInfo=null;
+function criarSalaHtml(){if(window.AndroidBridge&&AndroidBridge.criarSalaHtml)AndroidBridge.criarSalaHtml();toast('Sala Bluetooth criada e visível por perto!')}
+function procurarSalasHtml(){if(window.AndroidBridge&&AndroidBridge.procurarSalasHtml)AndroidBridge.procurarSalasHtml();toast('Procurando salas Bluetooth próximas...');$('aparelhos').hidden=false;$('listaAparelhos').innerHTML='<p><small>Procurando...</small></p>';let tentativas=0;const iv=setInterval(()=>{tentativas++;let lista=[];try{lista=JSON.parse(AndroidBridge.aparelhosHtml())}catch(e){}
+ if(lista.length){clearInterval(iv);$('listaAparelhos').innerHTML=lista.map(a=>`<button class="game-card" onclick="conectarHtml('${a.endereco}')"><div class="game-icon">BT</div><div style="flex:1"><div class="game-title">${esc(a.nome)}</div><p class="game-desc">${esc(a.endereco)}</p></div></button>`).join('')}
+ else if(tentativas>12){clearInterval(iv);$('listaAparelhos').innerHTML='<p><small>Nenhum celular encontrado. Confira se a sala foi criada e o Bluetooth está visível.</small></p>'}},700)}
+function conectarHtml(endereco){AndroidBridge.conectarHtml(endereco);$('aparelhos').hidden=true;toast('Conectando ao anfitrião...')}
+function baixarHtml(){if(atualizacaoInfo)AndroidBridge.baixarHtml(atualizacaoInfo.url,atualizacaoInfo.versao);toast('Baixando atualização...')}
+setInterval(()=>{try{const a=JSON.parse(AndroidBridge.atualizacaoHtml());if(a.versao&&a.url&&!atualizacaoInfo){atualizacaoInfo=a;$('atualizacaoTexto').textContent='Saiu a versão '+a.versao+' do Games BT. Quer baixar e atualizar agora?';$('atualizacao').hidden=false}}catch(e){}},2000);
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function escolherJogo(j){document.querySelectorAll('.game-card').forEach(c=>c.classList.toggle('selected',c.dataset.jogo===j));jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
 function voltarEscolha(){$('entrada').hidden=true;$('hub').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
@@ -86,7 +115,7 @@ const $=id=>document.getElementById(id);
 async function api(caminho,dados){if(window.AndroidBridge){const txt=window.AndroidBridge.acao(caminho,JSON.stringify(dados||{}));return JSON.parse(txt||'{}')}const r=await fetch(caminho,{method:dados?'POST':'GET',headers:{'Content-Type':'application/json'},body:dados?JSON.stringify(dados):undefined});return r.json()}
 $('configHost').hidden=!host;$('nome').value=localStorage.getItem('gamesbt-nome')||'';
 $('entrar').onclick=async()=>{if(!$('nome').value.trim()){$('info').textContent='Digite seu nome para entrar na sala.';$('nome').focus();return}localStorage.setItem('gamesbt-nome',$('nome').value.trim());const r=await api('/join',{id:meuId,nome:$('nome').value.trim()});meuId=r.id;localStorage.setItem('stop-id',meuId);$('info').textContent='Você entrou na sala.';atualizar()};
-$('iniciar').onclick=async()=>{if(!$('nome').value.trim()){$('info').textContent='Digite seu nome para entrar na sala.';$('nome').focus();return}localStorage.setItem('gamesbt-nome',$('nome').value.trim());const r=await api('/join',{id:meuId,nome:$('nome').value.trim()});meuId=r.id;localStorage.setItem('stop-id',meuId);await api('/start',{jogo:jogoEscolhido,rodadasForca:+$('rodadasForca').value,qtdBonecos:+$('qtdBonecos').value,pontoX:+$('pontoX').value,pontoY:+$('pontoY').value,passarVez:$('passarVez').checked,categorias:$('categorias').value.split('\n').map(s=>s.trim()).filter(Boolean),tempo:+$('tempoConfig').value,rodadas:+$('rodadasConfig').value,pu:5,pr:5});atualizar()};
+$('iniciar').onclick=async()=>{toast('Iniciando partida...');if(!$('nome').value.trim()){$('info').textContent='Digite seu nome para entrar na sala.';$('nome').focus();return}localStorage.setItem('gamesbt-nome',$('nome').value.trim());const r=await api('/join',{id:meuId,nome:$('nome').value.trim()});meuId=r.id;localStorage.setItem('stop-id',meuId);await api('/start',{jogo:jogoEscolhido,rodadasForca:+$('rodadasForca').value,qtdBonecos:+$('qtdBonecos').value,pontoX:+$('pontoX').value,pontoY:+$('pontoY').value,passarVez:$('passarVez').checked,categorias:$('categorias').value.split('\n').map(s=>s.trim()).filter(Boolean),tempo:+$('tempoConfig').value,rodadas:+$('rodadasConfig').value,pu:5,pr:5});atualizar()};
 $('stop').onclick=async()=>{await enviarRespostas();await api('/stop',{id:meuId});atualizar()};
 $('proxima').onclick=async()=>{await api('/next',{});atualizar()};
 $('reiniciar').onclick=async()=>{await api('/reset',{});rodadaMontada=0;atualizar()};
@@ -190,10 +219,14 @@ function render(){const e=estado;if(!e)return;
  const lista=e.jogadores.map(j=>`<span>${esc(j.nome)} <b>${j.pontos}</b></span>`).join('')||'<span>Ninguém entrou ainda</span>';$('jogadores').innerHTML=lista;const je=$('jogadoresEntrada');if(je)je.innerHTML=lista;
  $('overlayStop').className='overlay'+(e.fase==='stop'?' on':'');
  $('overlayRoleta').className='overlay roleta'+(e.fase==='roleta'?' on':'');
- if(e.fase==='roleta'){const letras='ABCDEFGH IJLMNOPRSTV'.replace(' ','').split('');const restante=Math.max(0,e.roletaRestante||0);const progresso=1-restante/3000;const suave=1-Math.pow(1-progresso,3);
-  if(!$('faixaRoleta').children.length){let seq='';for(let v=0;v<6;v++)for(const l of letras)seq+=`<div class="celula">${l}</div>`;seq+=`<div class="celula">${e.letra}</div>`;$('faixaRoleta').innerHTML=seq}
-  const total=$('faixaRoleta').children.length-1;$('faixaRoleta').style.transform=`translateY(${-suave*total*190}px)`}
- else $('faixaRoleta').innerHTML='';
+ if(e.fase==='roleta'){const letras='ABCDEFGH IJLMNOPRSTV'.replace(' ','').split('');const restante=Math.max(0,e.roletaRestante||0);
+  if(!$('reel').children.length){let seq='';for(let v=0;v<5;v++)for(const l of letras)seq+=`<div class="letter-item">${l}</div>`;$('reel').innerHTML=seq;
+   const alvo=letras.length*3+letras.indexOf(e.letra);$('reel').dataset.alvo=alvo;
+   $('reel').style.transition='none';$('reel').style.transform=`translateY(${-(letras.length-1)*96}px)`;$('reel').offsetHeight;
+   $('reel').style.transition='transform 3000ms cubic-bezier(0.12,0.85,0.18,1)';
+   $('reel').style.transform=`translateY(${-(alvo-1)*96}px)`;}
+  if(restante<=60){$('slotFrame').classList.add('winner');const alvo=+$('reel').dataset.alvo;if($('reel').children[alvo])$('reel').children[alvo].classList.add('selected');$('roletaResultado').innerHTML='Letra sorteada: <strong style="color:var(--ok)">'+e.letra+'</strong>'}}
+ else{$('reel').innerHTML='';$('slotFrame').classList.remove('winner');$('roletaResultado').textContent='Sorteando...'}
  if(e.fase==='stop')$('stopQuem').textContent=e.stopPor||'timer';
  if(e.fase==='aguardando'){$('info').textContent=host?'Sala criada. Aguardando jogadores e início da partida.':'Sala encontrada. Entre com seu nome e aguarde o anfitrião.';$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;if($('entrada').hidden&&$('hub').hidden)$('hub').hidden=false;return}
  $('entrada').hidden=true;$('hub').hidden=true;

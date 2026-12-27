@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private volatile String ultimoEstado = "{\"fase\":\"aguardando\",\"letra\":\"?\",\"rodada\":0,\"rodadas\":5,\"tempoRestante\":0,\"motivo\":\"\",\"categorias\":[],\"jogadores\":[]}";
     private volatile String ultimoId = "";
     private final List<BluetoothDevice> encontrados = new ArrayList<>();
+    private volatile String atualizacaoVersao = "", atualizacaoUrl = "";
     private BroadcastReceiver receptor;
 
     @Override protected void onCreate(Bundle b) {
@@ -54,7 +55,7 @@ public class MainActivity extends Activity {
         status = new TextView(this);
         status.setText("Games BT: hub de jogos por Bluetooth. crie a sala neste celular ou entre na sala de outro. Sem Wi-Fi e sem internet.");
         status.setPadding(24, 16, 24, 8); status.setTextSize(16); status.setTextColor(0xFFFFFFFF);
-        raiz.addView(status);
+        status.setVisibility(android.view.View.GONE); raiz.addView(status);
         LinearLayout botoes = new LinearLayout(this);
         Button criar = new Button(this); criar.setText("Criar sala Bluetooth");
         Button entrar = new Button(this); entrar.setText("Entrar em sala Bluetooth");
@@ -63,7 +64,7 @@ public class MainActivity extends Activity {
         }
         botoes.addView(criar, new LinearLayout.LayoutParams(0, -2, 1));
         botoes.addView(entrar, new LinearLayout.LayoutParams(0, -2, 1));
-        raiz.addView(botoes);
+        botoes.setVisibility(android.view.View.GONE); raiz.addView(botoes);
         web = new WebView(this);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         web.addJavascriptInterface(new Ponte(), "AndroidBridge");
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 201; // 2.1
+                int versaoAtual = 202; // 2.2
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -136,18 +137,7 @@ public class MainActivity extends Activity {
                 }
                 if (urlApk.isEmpty()) return;
                 final String url = urlApk; final String versao = tag;
-                runOnUiThread(new Runnable(){ public void run(){
-                    new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("Nova versão disponível")
-                        .setMessage("Saiu a versão " + versao + " do Games BT. Quer baixar e atualizar agora?")
-                        .setPositiveButton("Atualizar", new DialogInterface.OnClickListener(){
-                            public void onClick(DialogInterface d, int w){
-                                baixarAtualizacao(url, versao);
-                            }
-                        })
-                        .setNegativeButton("Agora não", null)
-                        .show();
-                }});
+                atualizacaoVersao = versao; atualizacaoUrl = url;
             } catch (Exception ignored) {}
         } }).start();
     }
@@ -278,19 +268,7 @@ public class MainActivity extends Activity {
         web.postDelayed(new Runnable(){ public void run(){ mostrarAparelhos(); } }, 5000);
     }
 
-    private void mostrarAparelhos() {
-        if (encontrados.isEmpty()) { mostrarStatus("Nenhum celular encontrado. Confira se a sala foi criada e o Bluetooth está visível."); return; }
-        final CharSequence[] nomes = new CharSequence[encontrados.size()];
-        for (int i = 0; i < encontrados.size(); i++) {
-            BluetoothDevice d = encontrados.get(i);
-            String nome = "Celular";
-            try { nome = d.getName() == null ? "Celular" : d.getName(); } catch (Exception ignored) {}
-            nomes[i] = nome + "\n" + d.getAddress();
-        }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Escolha o celular anfitrião").setItems(nomes, new DialogInterface.OnClickListener(){
-            public void onClick(DialogInterface dialog, int which){ conectar(encontrados.get(which)); }
-        }).show();
-    }
+    private void mostrarAparelhos() { mostrarStatus("Escolha o celular anfitrião na lista."); }
 
     private void conectar(final BluetoothDevice aparelho) {
         mostrarStatus("Conectando ao anfitrião…");
@@ -343,6 +321,31 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
                 startActivity(intent);
             } catch (Exception ignored) {}
+        }
+        @JavascriptInterface public void criarSalaHtml() { runOnUiThread(new Runnable(){ public void run(){ criarSala(); } }); }
+        @JavascriptInterface public void procurarSalasHtml() { runOnUiThread(new Runnable(){ public void run(){ procurarSalas(); } }); }
+        @JavascriptInterface public String aparelhosHtml() {
+            try {
+                JSONArray arr = new JSONArray();
+                for (BluetoothDevice d : encontrados) {
+                    JSONObject o = new JSONObject();
+                    String nome = "Celular";
+                    try { nome = d.getName() == null ? "Celular" : d.getName(); } catch (Exception ignored) {}
+                    o.put("nome", nome); o.put("endereco", d.getAddress());
+                    arr.put(o);
+                }
+                return arr.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public void conectarHtml(final String endereco) {
+            for (BluetoothDevice d : encontrados) if (d.getAddress().equals(endereco)) { conectar(d); return; }
+        }
+        @JavascriptInterface public String atualizacaoHtml() {
+            try { return new JSONObject().put("versao", atualizacaoVersao).put("url", atualizacaoUrl).toString(); }
+            catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface public void baixarHtml(final String url, final String versao) {
+            runOnUiThread(new Runnable(){ public void run(){ baixarAtualizacao(url, versao); } });
         }
         @JavascriptInterface public String acao(String caminho, String dadosTexto) {
             try {
