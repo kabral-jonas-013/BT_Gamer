@@ -6,7 +6,7 @@ button{transition:transform .12s ease}button:active{transform:scale(.96)}
 @keyframes destaque{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 .vencedor{font-size:42px;font-weight:900;text-align:center;animation:destaque .6s ease;margin:10px 0}
 @keyframes desenhar{from{opacity:0}to{opacity:1}}
-.parteBoneco{animation:desenhar .45s ease}
+.parteBoneco{}
 .cassino{width:150px;height:190px;overflow:hidden;border:4px solid #a855f7;border-radius:18px;background:#1b1b28;position:relative}
 .cassino .faixa{position:absolute;left:0;right:0;top:0}
 .cassino .celula{height:190px;display:flex;align-items:center;justify-content:center;font-size:130px;font-weight:900;color:#c084fc}.chave{position:relative;display:inline-block;width:60px;height:34px;flex:none}.chave input{opacity:0;width:0;height:0}.chave .trilho{position:absolute;inset:0;background:#3b3b55;border-radius:999px;transition:.2s;cursor:pointer}.chave .trilho:before{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}.chave input:checked+.trilho{background:#a855f7}.chave input:checked+.trilho:before{transform:translateX(26px)}
@@ -63,6 +63,26 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 .letter-item{height:96px;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;color:var(--muted)}
 .letter-item.selected{color:var(--ok);transform:scale(1.12)}
 [hidden]{display:none!important}
+
+.rank-list{display:flex;flex-direction:column;gap:10px}
+.rank-card{position:relative;display:flex;align-items:center;gap:14px;padding:15px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;opacity:0;transform:translateY(16px) scale(.98);animation:rowEnter .5s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--i)*95ms);overflow:hidden}
+@keyframes rowEnter{to{opacity:1;transform:none}}
+.rank-card.winner{background:linear-gradient(135deg,rgba(34,197,94,.18),var(--surface) 70%);border-color:var(--ok);box-shadow:0 0 28px rgba(34,197,94,.22);animation:rowEnter .5s cubic-bezier(.16,1,.3,1) forwards,winnerGlow 2.4s ease-in-out .55s infinite}
+.rank-card.winner:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(34,197,94,.24) 50%,transparent 75%);transform:translateX(-120%);animation:shineSweep 2.8s ease-in-out .6s infinite;pointer-events:none}
+@keyframes winnerGlow{0%,100%{box-shadow:0 0 20px rgba(34,197,94,.18)}50%{box-shadow:0 0 34px rgba(34,197,94,.4)}}
+@keyframes shineSweep{0%{transform:translateX(-120%)}55%,100%{transform:translateX(140%)}}
+.pos{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:rgba(255,255,255,.06);color:var(--muted);flex:none;z-index:1}
+.rank-card.winner .pos{background:var(--ok);color:#0b0b0f;animation:badgePop .6s cubic-bezier(.34,1.56,.64,1) .25s both}
+@keyframes badgePop{0%{transform:scale(.45) rotate(-14deg)}100%{transform:scale(1)}}
+.player-info{flex:1;min-width:0;z-index:1}.player-top{display:flex;align-items:center;gap:8px}
+.player-name{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.winner-tag{font-size:11px;font-weight:800;text-transform:uppercase;color:#0b0b0f;background:var(--ok);padding:2px 8px;border-radius:999px}
+.bar-track{margin-top:8px;height:6px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar-fill{height:100%;width:var(--pct,50%);border-radius:999px;background:var(--accent);transform-origin:left;transform:scaleX(0);animation:barGrow .85s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(var(--i)*95ms + 220ms)}
+.rank-card.winner .bar-fill{background:var(--ok)}
+@keyframes barGrow{to{transform:scaleX(1)}}
+.pts{font-weight:800;z-index:1;white-space:nowrap}.rank-card.winner .pts{color:var(--ok)}
+.status-badge{font-size:12px;font-weight:700;color:var(--ok);background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.35);padding:6px 11px;border-radius:999px}
 </style></head><body><main>
 <header class="header"><div><h1>Games BT</h1><div class="sub">Jogos locais sem Wi-Fi ou internet</div></div><span class="bt-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Bluetooth</span></header><div class="sub" id="info">Conectando à sala…</div>
 <section class="actions" id="acoesSala"><button onclick="criarSalaHtml()">Criar sala</button><button class="sec" onclick="procurarSalasHtml()">Entrar em sala</button></section>
@@ -109,6 +129,11 @@ function procurarSalasHtml(){if(window.AndroidBridge&&AndroidBridge.procurarSala
 function conectarHtml(endereco){AndroidBridge.conectarHtml(endereco);$('aparelhos').hidden=true;toast('Conectando ao anfitrião...')}
 function baixarHtml(){if(atualizacaoInfo)AndroidBridge.baixarHtml(atualizacaoInfo.url,atualizacaoInfo.versao);toast('Baixando atualização...')}
 setInterval(()=>{try{const a=JSON.parse(AndroidBridge.atualizacaoHtml());if(a.versao&&a.url&&!atualizacaoInfo){atualizacaoInfo=a;$('atualizacaoTexto').textContent='Saiu a versão '+a.versao+' do Games BT. Quer baixar e atualizar agora?';$('atualizacao').hidden=false}}catch(e){}},2000);
+function voltarCelular(){
+ if(!$('entrada').hidden){voltarEscolha();return true}
+ if(!$('jogo').hidden){voltarInicio();return true}
+ if(!$('aparelhos').hidden){$('aparelhos').hidden=true;return true}
+ return false}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 function escolherJogo(j){$('acoesSala').hidden=true;$('aparelhos').hidden=true;document.querySelectorAll('.game-card').forEach(c=>c.classList.toggle('selected',c.dataset.jogo===j));jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
 function voltarEscolha(){$('entrada').hidden=true;$('hub').hidden=false;$('acoesSala').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
@@ -124,7 +149,7 @@ async function enviarRespostas(){if(!meuId||!estado||estado.fase!=='jogando')ret
 setInterval(()=>{if(estado&&estado.fase==='jogando')enviarRespostas()},1200);
 async function atualizar(){try{estado=await api('/state');render()}catch(e){$('info').textContent='Sem conexão com o anfitrião.'}}
 function esc(t){return String(t||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-async function julgar(alvo,atual){const proximo=atual===undefined?true:!atual;await api('/judge',{id:meuId,alvo:alvo,atribuir:proximo});atualizar()}
+async function julgar(alvo,padrao){const atual=meusVotos[alvo]!==undefined?meusVotos[alvo]:padrao;let proximo=padrao;if(padrao===10)proximo=atual===10?5:atual===5?0:10;else if(padrao===5)proximo=atual===5?0:5;meusVotos[alvo]=proximo;await api('/judge',{id:meuId,alvo:alvo,valor:proximo});atualizar()}
 function pesquisarSugestao(sugestao,categoria){const q=sugestao+' é um(a) '+categoria;if(window.AndroidBridge&&window.AndroidBridge.pesquisar)window.AndroidBridge.pesquisar(q);else window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}
 async function confirmarCategoria(){await api('/confirm',{id:meuId});atualizar()}
 function voltarInicio(){naTelaInicial=true;render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -210,7 +235,7 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
  $('ponto').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Jogo do Ponto</h2><p><b>${titulo}</b></p><div class="jogadores">${placar}</div>${svg}<p><small>${pt.passarVez?'Passar vez quando fizer ponto: ligado.':'Quem fecha quadrado joga de novo.'}</small></p>`}
 function render(){const e=estado;if(!e)return;
  if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
-  const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
+  const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca','pontoFim','forcaFim','forcaRodadaFim'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
   $('acoesPartida').hidden=!emPartida;if(emPartida&&!naTelaInicial)$('acoesSala').hidden=true;
   $('info').textContent=emPartida?'Partida em andamento. Toque em Retomar partida para voltar ao seu lugar.':'Escolha um jogo para começar.';
   return}
@@ -260,10 +285,10 @@ function render(){const e=estado;if(!e)return;
     const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const iguais=e.jogadores.filter(o=>norm((o.respostas[i]||'').trim())===norm(resp)&&resp).length;
     const padrao=resp&&norm(resp).startsWith(norm(e.letra))?(iguais<=1?10:5):0;
-    const efetivo=voto!==undefined?voto:padrao>0;
+    const efetivo=meusVotos[j.id]!==undefined?meusVotos[j.id]:padrao;
     const classe=efetivo?' atribuir':' desconsiderar';
     const texto=efetivo?'Atribuir '+(padrao>0?padrao:5)+' pontos':'Desconsiderar';
-    html+=`<div style="position:relative"><button class="sugestao${classe}" onclick="julgar('${j.id}',${efetivo})"><div class="autor">${esc(j.nome)}</div><div class="palavra">${esc(resp||'—')}</div><div class="voto">Padrão: ${padrao} pontos · ${texto}</div></button><button class="lupa" aria-label="Pesquisar sugestão" onclick="pesquisarSugestao('${esc(resp).replaceAll("'","\\'")}','${esc(cat).replaceAll("'","\\'")}')"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg></button></div>`;
+    html+=`<div style="position:relative"><button class="sugestao${classe}" onclick="julgar('${j.id}',${padrao})"><div class="autor">${esc(j.nome)}</div><div class="palavra">${esc(resp||'—')}</div><div class="voto">Seu voto: ${efetivo} pontos (padrão ${padrao}) · ${texto}</div></button><button class="lupa" aria-label="Pesquisar sugestão" onclick="pesquisarSugestao('${esc(resp).replaceAll("'","\\'")}','${esc(cat).replaceAll("'","\\'")}')"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><line x1="15.5" y1="15.5" x2="21" y2="21"></line></svg></button></div>`;
   });
   html+=`<button class="confirmar" ${(!julgouTudo||jaConfirmei)?'disabled':''} onclick="confirmarCategoria()">${jaConfirmei?'Confirmado — aguardando os outros':'Confirmar'}</button>`;
   
@@ -275,12 +300,13 @@ function render(){const e=estado;if(!e)return;
   const jaPronto=(e.prontosIds||[]).includes(meuId);
   const fim=e.rodada>=e.rodadas;
   let html=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Ranking</h2><p>Rodada ${e.rodada} de ${e.rodadas} · Letra ${e.letra}</p>`;
-  html+=ordenados.map((j,i)=>`<div style="font-size:22px;margin:10px 0">${i+1}. ${esc(j.nome)} — <b>${j.pontos} pontos</b></div>`).join('');
+  const maxPts=Math.max(1,...ordenados.map(j=>j.pontos));
+  html+='<div class="rank-list">'+ordenados.map((j,i)=>`<article class="rank-card${i===0?' winner':''}" style="--i:${i};--pct:${Math.round(j.pontos/maxPts*100)}%"><div class="pos">${i+1}</div><div class="player-info"><div class="player-top"><span class="player-name" style="color:${j.cor||'inherit'}">${esc(j.nome)}</span>${i===0?'<span class="winner-tag">Vencedor</span>':''}</div><div class="bar-track"><div class="bar-fill"></div></div></div><div class="pts">${j.pontos} pts</div></article>`).join('')+'</div>';
   if(fim&&ordenados.length)html+=`<p style="text-align:center">Vencedor</p><div class="vencedor" style="color:${ordenados[0].cor||'#c084fc'}">${esc(ordenados[0].nome)}</div>`;
   html+=`<p>Prontos: <b>${e.prontos||0} de ${e.jogadores.length}</b></p>`;
   html+=`<button class="confirmar" ${jaPronto?'disabled':''} onclick="prontoProxima()">${jaPronto?'Aguardando os outros':(fim?'Jogar de novo':'Próxima rodada')}</button>`;
   html+='<p><small>Só avança quando todos clicarem.</small></p>';
-  $('ranking').innerHTML=html;return;
+  const assRank=ordenados.map(j=>j.id+':'+j.pontos).join('|')+e.rodada+(e.prontos||[]).length;if($('ranking').dataset.assinatura!==assRank){$('ranking').dataset.assinatura=assRank;$('ranking').innerHTML=html}return;
  }
 }
 atualizar();setInterval(atualizar,600);

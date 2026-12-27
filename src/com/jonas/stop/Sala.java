@@ -25,7 +25,7 @@ class Sala {
     int tempo = 60, rodadas = 5, rodada = 0, pu = 10, pr = 5;
     long fimRodada = 0, stopAte = 0, roletaAte = 0;
     int categoriaAtual = 0;
-    Map<String, Map<String, Boolean>> julgamentos = new HashMap<>();
+    Map<String, Map<String, Integer>> julgamentos = new HashMap<>();
     Set<String> confirmados = new HashSet<>();
     Set<String> prontos = new HashSet<>();
     List<String> letrasUsadas = new ArrayList<>();
@@ -291,9 +291,9 @@ class Sala {
         if (!fase.equals("julgamento")) return ok();
         String votante = d.optString("id"), alvo = d.optString("alvo");
         if (!jogadores.containsKey(votante) || !jogadores.containsKey(alvo)) return ok();
-        Map<String, Boolean> votos = julgamentos.get(votante);
+        Map<String, Integer> votos = julgamentos.get(votante);
         if (votos == null) { votos = new HashMap<>(); julgamentos.put(votante, votos); }
-        votos.put(alvo, d.optBoolean("atribuir", true));
+        votos.put(alvo, d.optInt("valor", padraoDe(jogadores.get(alvo), categoriaAtual)));
         return ok();
     }
 
@@ -330,14 +330,19 @@ class Sala {
         int i = categoriaAtual;
         for (Jogador alvo : jogadores.values()) {
             int padrao = padraoDe(alvo, i);
-            int atribuir = 0, desconsiderar = 0;
+            java.util.Map<Integer, Integer> contagem = new HashMap<>();
             for (String votante : jogadores.keySet()) {
-                Map<String, Boolean> votos = julgamentos.get(votante);
-                Boolean v = votos == null ? null : votos.get(alvo.id);
-                boolean efetivo = v != null ? v : padrao > 0;
-                if (efetivo) atribuir++; else desconsiderar++;
+                Map<String, Integer> votos = julgamentos.get(votante);
+                Integer v = votos == null ? null : votos.get(alvo.id);
+                int efetivo = v != null ? v : padrao;
+                contagem.put(efetivo, contagem.containsKey(efetivo) ? contagem.get(efetivo) + 1 : 1);
             }
-            int p = atribuir > desconsiderar ? Math.max(5, padrao) : 0;
+            int p = padrao, maiorContagem = -1;
+            for (java.util.Map.Entry<Integer, Integer> en : contagem.entrySet()) {
+                if (en.getValue() > maiorContagem || (en.getValue() == maiorContagem && en.getKey() > p)) {
+                    maiorContagem = en.getValue(); p = en.getKey();
+                }
+            }
             while (alvo.pontosRodada.size() <= i) alvo.pontosRodada.add(0);
             alvo.pontosRodada.set(i, p);
             alvo.pontos += p;
@@ -374,9 +379,9 @@ class Sala {
         e.put("motivo", motivo); e.put("stopPor", stopPor); e.put("categoriaAtual", categoriaAtual);
         e.put("julgados", quantosJulgaram()); e.put("confirmados", confirmados.size()); e.put("prontos", prontos.size());
         JSONObject julg = new JSONObject();
-        for (Map.Entry<String, Map<String, Boolean>> entrada : julgamentos.entrySet()) {
+        for (Map.Entry<String, Map<String, Integer>> entrada : julgamentos.entrySet()) {
             JSONObject votos = new JSONObject();
-            for (Map.Entry<String, Boolean> voto : entrada.getValue().entrySet()) votos.put(voto.getKey(), voto.getValue());
+            for (Map.Entry<String, Integer> voto : entrada.getValue().entrySet()) votos.put(voto.getKey(), voto.getValue());
             julg.put(entrada.getKey(), votos);
         }
         e.put("julgamentos", julg);
