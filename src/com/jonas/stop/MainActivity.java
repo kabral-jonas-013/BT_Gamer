@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private BluetoothAdapter bluetooth;
     private volatile boolean souHost = true;
+    private volatile String estadoConexao = "nenhuma"; // nenhuma|criada|conectando|conectado|falhou
     private volatile boolean rodando = true;
     private final List<PrintWriter> clientes = Collections.synchronizedList(new ArrayList<PrintWriter>());
     private BluetoothSocket socketCliente;
@@ -128,7 +129,7 @@ public class MainActivity extends Activity {
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int correcao = partes.length > 2 ? Integer.parseInt(partes[2]) : 0;
                 int versaoNova = maior * 10000 + menor * 100 + correcao;
-                int versaoAtual = 30100; // 3.1.0
+                int versaoAtual = 30200; // 3.2.0
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -183,7 +184,7 @@ public class MainActivity extends Activity {
 
     private void criarSala() {
         if (!bluetoothPronto()) return;
-        souHost = true;
+        souHost = true; estadoConexao = "criada";
         web.loadUrl("file:///android_asset/game.html?host=1");
         Intent visivel = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
         visivel.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300);
@@ -280,6 +281,7 @@ public class MainActivity extends Activity {
     private void mostrarAparelhos() { mostrarStatus("Escolha o celular anfitrião na lista."); }
 
     private void conectar(final BluetoothDevice aparelho) {
+        estadoConexao = "conectando";
         mostrarStatus("Conectando ao anfitrião…");
         new Thread(new Runnable(){ public void run(){
             try {
@@ -287,6 +289,7 @@ public class MainActivity extends Activity {
                 socketCliente = aparelho.createRfcommSocketToServiceRecord(UUID_JOGO);
                 socketCliente.connect();
                 saidaCliente = new PrintWriter(new OutputStreamWriter(socketCliente.getOutputStream(), StandardCharsets.UTF_8), true);
+                estadoConexao = "conectado";
                 mostrarStatus("Conectado. Entre com seu nome e aguarde o anfitrião iniciar.");
                 BufferedReader in = new BufferedReader(new InputStreamReader(socketCliente.getInputStream(), StandardCharsets.UTF_8));
                 String linha;
@@ -298,6 +301,7 @@ public class MainActivity extends Activity {
                     if ("resposta".equals(pacote.optString("tipo")) && dados.has("id")) ultimoId = dados.optString("id");
                 }
             } catch (Exception e) {
+                estadoConexao = "falhou";
                 mostrarStatus("Não consegui conectar. Confira se a sala está aberta no outro celular e tente de novo.");
             }
         } }).start();
@@ -331,6 +335,10 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
                 startActivity(intent);
             } catch (Exception ignored) {}
+        }
+        @JavascriptInterface public String conexaoHtml() {
+            try { return new JSONObject().put("estado", estadoConexao).put("host", souHost).put("clientes", clientes.size()).toString(); }
+            catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void criarSalaHtml() { runOnUiThread(new Runnable(){ public void run(){ criarSala(); } }); }
         @JavascriptInterface public void procurarSalasHtml() { runOnUiThread(new Runnable(){ public void run(){ procurarSalas(); } }); }

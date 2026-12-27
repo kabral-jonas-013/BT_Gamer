@@ -72,8 +72,12 @@ class Sala {
             tabuleiro = new com.github.bhlangonijr.chesslib.Board();
             resultadoXadrez = "";
             List<Jogador> lista = new ArrayList<>(jogadores.values());
-            brancasId = lista.isEmpty() ? "" : lista.get(0).id;
-            pretasId = lista.size() > 1 ? lista.get(1).id : brancasId; // sozinho: joga dos dois lados
+            String anfitriao = lista.isEmpty() ? "" : lista.get(0).id;
+            String convidado = lista.size() > 1 ? lista.get(1).id : anfitriao;
+            String cor = d.optString("corXadrez", "aleatorio");
+            boolean anfitriaoBrancas = cor.equals("brancas") || (!cor.equals("pretas") && new Random().nextBoolean());
+            brancasId = anfitriaoBrancas ? anfitriao : convidado;
+            pretasId = anfitriaoBrancas ? convidado : anfitriao; // sozinho: joga dos dois lados
             for (Jogador j : jogadores.values()) j.pontos = 0;
             fase = "xadrez";
             return ok();
