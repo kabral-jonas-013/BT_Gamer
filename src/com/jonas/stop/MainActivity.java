@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
                 int maior = partes.length > 0 ? Integer.parseInt(partes[0]) : 0;
                 int menor = partes.length > 1 ? Integer.parseInt(partes[1]) : 0;
                 int versaoNova = maior * 100 + menor;
-                int versaoAtual = 202; // 2.2
+                int versaoAtual = 203; // 2.3
                 if (versaoNova <= versaoAtual) return;
                 JSONArray assets = rel.optJSONArray("assets");
                 String urlApk = "";
@@ -246,7 +246,6 @@ public class MainActivity extends Activity {
     private void procurarSalas() {
         if (!bluetoothPronto()) return;
         souHost = false;
-        web.loadUrl("file:///android_asset/game.html?host=0");
         encontrados.clear();
         try {
             Set<BluetoothDevice> pareados = bluetooth.getBondedDevices();

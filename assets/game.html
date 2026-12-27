@@ -26,7 +26,7 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 .header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bt-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--border);padding:7px 12px;border-radius:999px}
 .bt-badge svg{width:13px;height:13px;stroke:var(--accent)}
-.lobby-status{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.lobby-status{margin-top:22px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
 .pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.65);animation:pulse 1.8s infinite;flex:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.65)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 .player-count{font-size:13px;font-weight:700;color:var(--ok);background:rgba(34,197,94,.12);padding:6px 12px;border-radius:999px;border:1px solid rgba(34,197,94,.25);white-space:nowrap}
@@ -104,7 +104,7 @@ let atualizacaoInfo=null;
 function criarSalaHtml(){if(window.AndroidBridge&&AndroidBridge.criarSalaHtml)AndroidBridge.criarSalaHtml();toast('Sala Bluetooth criada e visível por perto!')}
 function procurarSalasHtml(){if(window.AndroidBridge&&AndroidBridge.procurarSalasHtml)AndroidBridge.procurarSalasHtml();toast('Procurando salas Bluetooth próximas...');$('aparelhos').hidden=false;$('listaAparelhos').innerHTML='<p><small>Procurando...</small></p>';let tentativas=0;const iv=setInterval(()=>{tentativas++;let lista=[];try{lista=JSON.parse(AndroidBridge.aparelhosHtml())}catch(e){}
  if(lista.length){clearInterval(iv);$('listaAparelhos').innerHTML=lista.map(a=>`<button class="game-card" onclick="conectarHtml('${a.endereco}')"><div class="game-icon">BT</div><div style="flex:1"><div class="game-title">${esc(a.nome)}</div><p class="game-desc">${esc(a.endereco)}</p></div></button>`).join('')}
- else if(tentativas>12){clearInterval(iv);$('listaAparelhos').innerHTML='<p><small>Nenhum celular encontrado. Confira se a sala foi criada e o Bluetooth está visível.</small></p>'}},700)}
+ else if(tentativas>25){clearInterval(iv);$('listaAparelhos').innerHTML='<p><small>Nenhum celular encontrado. Confira se a sala foi criada e o Bluetooth está visível.</small></p>'}},700)}
 function conectarHtml(endereco){AndroidBridge.conectarHtml(endereco);$('aparelhos').hidden=true;toast('Conectando ao anfitrião...')}
 function baixarHtml(){if(atualizacaoInfo)AndroidBridge.baixarHtml(atualizacaoInfo.url,atualizacaoInfo.versao);toast('Baixando atualização...')}
 setInterval(()=>{try{const a=JSON.parse(AndroidBridge.atualizacaoHtml());if(a.versao&&a.url&&!atualizacaoInfo){atualizacaoInfo=a;$('atualizacaoTexto').textContent='Saiu a versão '+a.versao+' do Games BT. Quer baixar e atualizar agora?';$('atualizacao').hidden=false}}catch(e){}},2000);
@@ -209,7 +209,7 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
  $('ponto').innerHTML=`<button class="sec" onclick="voltarInicio()">Voltar para a tela inicial</button><h2>Jogo do Ponto</h2><p><b>${titulo}</b></p><div class="jogadores">${placar}</div>${svg}<p><small>${pt.passarVez?'Passar vez quando fizer ponto: ligado.':'Quem fecha quadrado joga de novo.'}</small></p>`}
 function render(){const e=estado;if(!e)return;
  if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
-  const emPartida=e.fase!=='aguardando'&&e.jogadores.some(j=>j.id===meuId);
+  const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
   $('acoesPartida').hidden=!emPartida;
   $('info').textContent=emPartida?'Partida em andamento. Toque em Retomar partida para voltar ao seu lugar.':'Escolha um jogo para começar.';
   return}
