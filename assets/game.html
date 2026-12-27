@@ -64,7 +64,7 @@ input,textarea{background:#101018!important;border:1.5px solid var(--border)!imp
 .letter-item.selected{color:var(--ok);transform:scale(1.12)}
 </style></head><body><main>
 <header class="header"><div><h1>Games BT</h1><div class="sub">Jogos locais sem Wi-Fi ou internet</div></div><span class="bt-badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>Bluetooth</span></header><div class="sub" id="info">Conectando à sala…</div>
-<section class="actions"><button onclick="criarSalaHtml()">Criar sala</button><button class="sec" onclick="procurarSalasHtml()">Entrar em sala</button></section>
+<section class="actions" id="acoesSala"><button onclick="criarSalaHtml()">Criar sala</button><button class="sec" onclick="procurarSalasHtml()">Entrar em sala</button></section>
 <section class="card" id="aparelhos" hidden><h2>Escolha o celular anfitrião</h2><div id="listaAparelhos"></div></section>
 <section class="card" id="atualizacao" hidden><h2>Nova versão disponível</h2><p id="atualizacaoTexto"></p><div class="actions"><button onclick="baixarHtml()">Atualizar</button><button class="sec" onclick="document.getElementById('atualizacao').hidden=true">Agora não</button></div></section>
 <div class="lobby-status"><div style="display:flex;align-items:center;gap:12px"><span class="pulse-dot"></span><div><strong id="statusTitulo">Sala</strong><div class="sub" id="statusSub">Aguardando jogadores...</div></div></div><span class="player-count" id="playerCount">0 / 8</span></div>
@@ -109,8 +109,8 @@ function conectarHtml(endereco){AndroidBridge.conectarHtml(endereco);$('aparelho
 function baixarHtml(){if(atualizacaoInfo)AndroidBridge.baixarHtml(atualizacaoInfo.url,atualizacaoInfo.versao);toast('Baixando atualização...')}
 setInterval(()=>{try{const a=JSON.parse(AndroidBridge.atualizacaoHtml());if(a.versao&&a.url&&!atualizacaoInfo){atualizacaoInfo=a;$('atualizacaoTexto').textContent='Saiu a versão '+a.versao+' do Games BT. Quer baixar e atualizar agora?';$('atualizacao').hidden=false}}catch(e){}},2000);
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
-function escolherJogo(j){document.querySelectorAll('.game-card').forEach(c=>c.classList.toggle('selected',c.dataset.jogo===j));jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
-function voltarEscolha(){$('entrada').hidden=true;$('hub').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+function escolherJogo(j){$('acoesSala').hidden=true;$('aparelhos').hidden=true;document.querySelectorAll('.game-card').forEach(c=>c.classList.toggle('selected',c.dataset.jogo===j));jogoEscolhido=j;$('tituloJogo').textContent=j==='ponto'?'Jogo do Ponto':(j==='forca'?'Jogo da Forca':'Stop / Adedonha');$('configPonto').hidden=j!=='ponto';$('configForca').hidden=j!=='forca';$('configDobra').hidden=true;$('configStop').hidden=j!=='stop';$('hub').hidden=true;$('entrada').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+function voltarEscolha(){$('entrada').hidden=true;$('hub').hidden=false;$('acoesSala').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
 const $=id=>document.getElementById(id);
 async function api(caminho,dados){if(window.AndroidBridge){const txt=window.AndroidBridge.acao(caminho,JSON.stringify(dados||{}));return JSON.parse(txt||'{}')}const r=await fetch(caminho,{method:dados?'POST':'GET',headers:{'Content-Type':'application/json'},body:dados?JSON.stringify(dados):undefined});return r.json()}
 $('configHost').hidden=!host;$('nome').value=localStorage.getItem('gamesbt-nome')||'';
@@ -210,7 +210,7 @@ function renderPonto(e){const pt=e.ponto,nx=pt.x,ny=pt.y,esp=64,m=36,larg=m*2+es
 function render(){const e=estado;if(!e)return;
  if(naTelaInicial){$('jogo').hidden=true;$('julgamento').hidden=true;$('ranking').hidden=true;$('ponto').hidden=true;$('dobra').hidden=true;$('forca').hidden=true;$('entrada').hidden=true;$('hub').hidden=false;
   const fasesAtivas=['roleta','jogando','julgamento','ranking','ponto','forca'];const emPartida=fasesAtivas.includes(e.fase)&&e.jogadores.some(j=>j.id===meuId);
-  $('acoesPartida').hidden=!emPartida;
+  $('acoesPartida').hidden=!emPartida;if(emPartida&&!naTelaInicial)$('acoesSala').hidden=true;
   $('info').textContent=emPartida?'Partida em andamento. Toque em Retomar partida para voltar ao seu lugar.':'Escolha um jogo para começar.';
   return}
  $('playerCount').textContent=e.jogadores.length+' / '+(e.jogo==='forca'?4:8);
