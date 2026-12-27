@@ -73,7 +73,7 @@ class Sala {
             resultadoXadrez = "";
             List<Jogador> lista = new ArrayList<>(jogadores.values());
             brancasId = lista.isEmpty() ? "" : lista.get(0).id;
-            pretasId = lista.size() > 1 ? lista.get(1).id : "";
+            pretasId = lista.size() > 1 ? lista.get(1).id : brancasId; // sozinho: joga dos dois lados
             for (Jogador j : jogadores.values()) j.pontos = 0;
             fase = "xadrez";
             return ok();
